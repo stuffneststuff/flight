@@ -1,0 +1,47 @@
+name: Bake building tiles
+
+# Downloads OpenStreetMap building tiles into data/buildings so the game loads them from GitHub Pages.
+# Run it from the "Actions" tab (Run workflow) - optionally with extra places - or let the monthly schedule refresh the data.
+on:
+  workflow_dispatch:
+    inputs:
+      places:
+        description: 'Extra places to bake, as "lat,lon;lat,lon" (optional). The game airports are always included.'
+        required: false
+        default: ''
+      radius:
+        description: 'Tiles around each place (2 = 5x5 tiles, roughly 9 km square)'
+        required: false
+        default: '2'
+      refresh:
+        description: 'Re-download tiles that are already baked?'
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    - cron: '0 3 1 * *'      # monthly refresh of the airport areas
+
+permissions:
+  contents: write            # lets the job commit the tiles back to the repository
+
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download tiles
+        env:                                   # inputs go through env vars (never pasted into the shell command)
+          PLACES: ${{ inputs.places }}
+          RADIUS: ${{ inputs.radius }}
+          REFRESH: ${{ inputs.refresh || github.event_name == 'schedule' }}
+        run: |
+          if [ "$REFRESH" = "true" ]; then node tools/bake-buildings.mjs --refresh; else node tools/bake-buildings.mjs; fi
+      - name: Commit tiles
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/buildings
+          if git diff --cached --quiet; then echo "Nothing changed."; else git commit -m "Update baked building tiles" && git push; fi
