@@ -1,0 +1,3359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Flight - Pro Avionics Edition</title>
+    <!-- Tailwind CSS for styling the advanced Avionics Sidebar -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: 'Segoe UI', sans-serif; background: #87ceeb; color: #fff; }
+        
+        /* ============ Pre-game screens ============ */
+        #menu-bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1990; display: none; background: #0a1a44; }
+        .overlay-screen { position: absolute; inset: 0; z-index: 2000; display: none; }
+        .overlay-blur {
+            position: absolute; inset: 0; padding: 24px; box-sizing: border-box;
+            display: flex; flex-direction: column; justify-content: flex-start; align-items: center; text-align: center; overflow-y: auto;
+            background: radial-gradient(ellipse at 50% 45%, rgba(3,10,26,0.10) 0%, rgba(2,8,20,0.55) 75%, rgba(1,4,12,0.8) 100%);
+        }
+        .overlay-blur::before, .overlay-blur::after { content: ''; flex: 1 0 0; }
+        .logo {
+            margin: 0; font-size: clamp(2rem, min(7.5vw, 9vh), 5.2rem); font-weight: 800; letter-spacing: 0.26em; padding-left: 0.26em;
+            text-transform: uppercase; line-height: 1.05;
+            background: linear-gradient(180deg, #ffffff 15%, #a8dcff 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+            filter: drop-shadow(0 6px 28px rgba(0, 70, 140, 0.6));
+        }
+        .logo-sub { margin-top: 10px; font-size: 0.85rem; letter-spacing: 0.55em; padding-left: 0.55em; text-transform: uppercase; color: #ffd6a0; text-shadow: 0 2px 12px rgba(0,0,0,0.6); }
+        .menu-heading { margin-top: 38px; font-size: 1.05rem; letter-spacing: 0.18em; text-transform: uppercase; color: #cfe8ff; }
+        .menu-text { max-width: 560px; margin: 26px 0 26px; color: #cfe0f2; line-height: 1.7; font-size: 1.02rem; }
+        .menu-hint { margin-top: 28px; font-size: 0.8rem; letter-spacing: 0.12em; color: #9fc3e6; opacity: 0.85; }
+        .title-text { font-size: 4rem; font-weight: 900; letter-spacing: 10px; margin-bottom: 5px; text-transform: uppercase; color: #fff; text-align: center; text-shadow: 0 4px 20px rgba(0,0,0,0.8); }
+        .subtitle-text { font-size: 1.2rem; color: #0af; margin-bottom: 40px; font-weight: bold; letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+        .btn { background: #0af; color: #000; border: none; padding: 16px 40px; font-size: 1.2rem; font-weight: 900; cursor: pointer; border-radius: 30px; text-transform: uppercase; letter-spacing: 2px; transition: all 0.2s; box-shadow: 0 4px 20px rgba(0, 170, 255, 0.4); margin: 10px; }
+        .btn:hover { background: #fff; box-shadow: 0 6px 25px rgba(255,255,255,0.8); transform: translateY(-3px); }
+        .btn-alt { background: #333; color: #fff; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4); }
+        .btn-alt:hover { background: #555; box-shadow: 0 6px 25px rgba(0,0,0,0.8); }
+
+        /* Graphics preset cards */
+        .preset-row { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; margin-top: 22px; }
+        .preset-card {
+            display: block; flex: none; width: 300px; text-align: left; padding: 24px 24px 22px; cursor: pointer; color: #fff; font-family: inherit;
+            background: linear-gradient(160deg, rgba(14,36,70,0.78), rgba(6,16,36,0.78)); border: 1px solid rgba(150,205,255,0.28);
+            border-radius: 20px; box-shadow: 0 16px 50px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08);
+            transition: transform 0.22s, border-color 0.22s, box-shadow 0.22s;
+        }
+        .preset-card:hover { transform: translateY(-8px); border-color: #5cc8ff; box-shadow: 0 22px 60px rgba(0,140,255,0.38), inset 0 1px 0 rgba(255,255,255,0.12); }
+        .preset-ico { font-size: 2.1rem; display: block; margin-bottom: 8px; }
+        .preset-card h3 { margin: 0; font-size: 1.4rem; letter-spacing: 0.16em; }
+        .preset-sub { margin-top: 2px; font-size: 0.85rem; color: #7fd0ff; letter-spacing: 0.08em; text-transform: uppercase; }
+        .preset-card ul { list-style: none; padding: 0; margin: 14px 0 0; font-size: 0.9rem; color: #bcd8f2; line-height: 1.85; }
+        .preset-card li::before { content: "✓"; color: #5cc8ff; margin-right: 9px; font-weight: 800; }
+
+        /* Loading card */
+        .load-card { flex: none; width: 560px; max-width: 92vw; margin-top: 30px; padding: 24px 28px 26px; text-align: left; box-sizing: border-box;
+            background: linear-gradient(160deg, rgba(10,28,58,0.8), rgba(4,12,28,0.82)); border: 1px solid rgba(150,205,255,0.26);
+            border-radius: 22px; box-shadow: 0 24px 70px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08); }
+        .load-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 14px; }
+        .load-label { font-size: 0.68rem; letter-spacing: 0.3em; color: #7fb6e6; text-transform: uppercase; }
+        .load-dest { font-size: 1.25rem; font-weight: 700; margin-top: 3px; color: #fff; }
+        .load-pct { font-size: 2.6rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #8fe0ff; line-height: 1; text-shadow: 0 0 22px rgba(80,200,255,0.5); }
+        #loading-bar-container { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; }
+        #loading-bar { width: 0%; height: 100%; border-radius: 4px; transition: width 0.25s ease-out;
+            background: linear-gradient(90deg, #1fa8ff, #8fe8ff, #1fa8ff); background-size: 200% 100%; animation: barFlow 1.4s linear infinite; box-shadow: 0 0 16px rgba(80,200,255,0.8); }
+        @keyframes barFlow { from { background-position: 200% 0; } to { background-position: 0 0; } }
+        #loading-status { margin: 12px 0 16px; font-size: 0.82rem; color: #bfe2ff; letter-spacing: 0.06em; min-height: 1.2em; }
+        .stage { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; column-gap: 10px; row-gap: 5px; padding: 9px 0; border-top: 1px solid rgba(255,255,255,0.07); }
+        .stage-ico { font-size: 1.05rem; text-align: center; }
+        .stage-name { font-size: 0.92rem; color: #e6f3ff; }
+        .stage-val { font-size: 0.8rem; color: #8fb8dc; font-variant-numeric: tabular-nums; }
+        .stage-bar { grid-column: 2 / 4; height: 3px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+        .stage-bar i { display: block; height: 100%; width: 0%; background: #4cc2ff; transition: width 0.3s ease-out; }
+        .stage.done .stage-bar i { background: #5ee6a0; }
+        .stage.done .stage-val { color: #5ee6a0; }
+        #load-tip { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.07); font-size: 0.84rem; color: #a9cbe9; line-height: 1.55; min-height: 2.6em; transition: opacity 0.5s; }
+        #start-btn { display: none; margin: 18px auto 0; padding: 16px 56px; font-size: 1.1rem; font-weight: 800; letter-spacing: 0.22em; color: #05233f; cursor: pointer;
+            background: linear-gradient(180deg, #a6ecff, #2fb9ff); border: none; border-radius: 40px; text-transform: uppercase; animation: startPulse 1.8s ease-in-out infinite; }
+        #start-btn:hover { filter: brightness(1.12); transform: translateY(-2px); }
+        @keyframes startPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(90,210,255,0.55), 0 8px 30px rgba(0,150,255,0.45); } 50% { box-shadow: 0 0 0 14px rgba(90,210,255,0), 0 8px 30px rgba(0,150,255,0.45); } }
+        .credits { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 0.7rem; letter-spacing: 0.1em; color: rgba(190,220,250,0.55); pointer-events: none; }
+        #music-btn { position: fixed; top: 18px; right: 18px; z-index: 2100; width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(160,210,255,0.4);
+            background: rgba(8,22,44,0.65); color: #fff; font-size: 20px; cursor: pointer; display: none; transition: background 0.2s, transform 0.2s; }
+        #music-btn:hover { background: rgba(30,90,160,0.8); transform: scale(1.08); }
+        #music-btn.off { opacity: 0.55; text-decoration: line-through; }
+
+        /* Game UI */
+        #ui { position: absolute; top: 20px; left: 20px; pointer-events: none; background: rgba(0, 0, 0, 0.72); padding: 15px; border-radius: 8px; border: 1px solid #0af; z-index: 10; }
+        #fps-counter { position: absolute; top: 10px; right: 230px; color: #fff; font-family: monospace; background: rgba(0,0,0,0.5); padding: 2px 5px; font-size: 12px; border-radius: 3px; }
+        #render-stats { position: absolute; top: 35px; right: 230px; color: #0af; font-family: monospace; background: rgba(0,0,0,0.5); padding: 2px 5px; font-size: 12px; border-radius: 3px; }
+        #hud-overlay { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; display: flex; justify-content: center; align-items: center; z-index: 5; }
+        #heading-tape { position: absolute; top: 40px; width: 400px; height: 30px; border: 1px solid rgba(0, 170, 255, 0.5); background: rgba(0, 0, 0, 0.4); overflow: hidden; border-radius: 4px; }
+        #heading-marker { position: absolute; top: 30px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-bottom: 12px solid #0af; }
+        #pitch-ladder { position: relative; width: 200px; height: 300px; overflow: hidden; text-shadow: 1px 1px 2px #000; }
+        .ladder-container { position: absolute; width: 100%; transition: transform 0.06s linear; }
+        .pitch-line { width: 60px; height: 2px; background: #0af; margin: 40px auto; position: relative; box-shadow: 0 0 2px #000; }
+        .pitch-line::before { content: attr(data-val); position: absolute; left: -25px; top: -10px; font-size: 12px; color: #0af; font-weight: bold; }
+
+        /* Maps & Settings */
+        #map-tool { position: absolute; top: 20px; right: 20px; width: 200px; height: 200px; border: 2px solid #0af; border-radius: 8px; background: #111; overflow: hidden; z-index: 10; cursor: pointer; pointer-events: auto; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        #map-canvas { width: 100%; height: 100%; display: block; }
+        #map-pointer { position: absolute; top: 50%; left: 50%; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 14px solid #f00; transform: translate(-50%, -50%); z-index: 11; pointer-events: none; filter: drop-shadow(0 0 2px #000); }
+        #map-hint { position: absolute; bottom: 2px; width: 100%; text-align: center; font-size: 9px; color: #fff; background: rgba(0,0,0,0.7); pointer-events: none; }
+        #big-map-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.92); z-index: 1000; display: none; flex-direction: column; align-items: center; justify-content: center; }
+        #big-map-container { position: relative; width: 80vw; height: 70vh; border: 2px solid #0af; background: #000; cursor: grab; overflow: hidden; touch-action: none; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+        #big-map-container:active { cursor: grabbing; }
+        #big-map-canvas { width: 100%; height: 100%; }
+        #big-map-ui { margin-top: 15px; display: flex; gap: 20px; color: #fff; align-items: center; flex-wrap: wrap; justify-content: center; }
+        #settings-btn { position: absolute; bottom: 20px; left: 20px; background: rgba(0,0,0,0.7); border: 1px solid #0af; color: #fff; padding: 10px 15px; cursor: pointer; border-radius: 6px; pointer-events: auto; z-index: 20; font-weight: bold; transition: background 0.2s; }
+        #settings-btn:hover { background: rgba(0, 170, 255, 0.3); }
+        #settings-panel { position: absolute; bottom: 70px; left: 20px; background: rgba(0,0,0,0.85); border: 1px solid #0af; padding: 15px; display: none; flex-direction: column; gap: 12px; border-radius: 8px; z-index: 20; pointer-events: auto; width: 280px; }
+        .setting-item { display: flex; flex-direction: column; gap: 5px; font-size: 14px; color: #fff; }
+        select, input[type="range"] { accent-color: #0af; width: 100%; background: #222; color: #fff; border: 1px solid #555; padding: 6px; border-radius: 4px; }
+        .gauge { margin-bottom: 5px; font-family: monospace; font-size: 1.1rem; color: #fff; text-shadow: 1px 1px 2px #000; }
+        .fuel-bar { width: 100%; height: 6px; background: #333; margin-top: 4px; position: relative; border-radius: 3px; overflow: hidden; border: 1px solid #111; }
+        #fuel-fill { height: 100%; background: #0af; width: 100%; box-shadow: 0 0 5px #0af; }
+        #overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(180, 0, 0, 0.85); display: none; flex-direction: column; justify-content: center; align-items: center; color: white; z-index: 100; backdrop-filter: blur(5px); }
+        #controls-hint { position: absolute; bottom: 20px; right: 350px; background: rgba(0,0,0,0.6); padding: 12px; font-size: 11px; border-radius: 8px; color: #ddd; text-align: right; pointer-events: none; border: 1px solid #444; line-height: 1.4; transition: right 0.3s ease; }
+        #gear-indicator { position: absolute; left: 20px; font-weight: bold; padding: 8px 12px; border-radius: 6px; z-index: 15; pointer-events: auto; cursor: pointer; bottom: 130px; text-shadow: 1px 1px 2px #000; transition: background 0.2s; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.45); }
+        #building-hud { position: absolute; top: 150px; left: 20px; font-size: 12px; color: #0af; background: rgba(0,0,0,0.6); padding: 8px; border-radius: 6px; display: none; font-weight: bold; border: 1px solid #0af; }
+        
+        /* Fun Features UI */
+        #stunt-msg {
+            position: absolute; top: 30%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 3.5rem; color: #ffeb3b; font-weight: 900; text-shadow: 0 0 15px #f00, 3px 3px 0px #000;
+            pointer-events: none; opacity: 0; z-index: 50; font-style: italic; letter-spacing: 5px;
+        }
+        .stunt-anim { animation: stuntPop 1.5s ease-out forwards; }
+        @keyframes stuntPop {
+            0% { opacity: 0; transform: translate(-50%, -40%) scale(0.5); }
+            10% { opacity: 1; transform: translate(-50%, -60%) scale(1.2); }
+            20% { transform: translate(-50%, -50%) scale(1); }
+            80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -60%) scale(1.1); }
+        }
+
+        /* Sidebar Transition classes */
+        #sidebar {
+            transition: transform 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+
+    <!-- Animated menu backdrop (sky, clouds, skyline, aircraft) -->
+    <canvas id="menu-bg"></canvas>
+    <button id="music-btn" onclick="Music.toggle()" title="Music on/off">♪</button>
+
+    <!-- Offline Screen -->
+    <div id="offline-screen" class="overlay-screen">
+        <div class="overlay-blur">
+            <h1 class="logo" style="font-size: clamp(2rem, 6vw, 4rem);">No Connection</h1>
+            <div class="logo-sub">Internet access required</div>
+            <p class="menu-text">
+                Global Flight streams live satellite imagery, terrain and 3D city data while you fly.
+                Please reconnect to the internet to start your flight.
+            </p>
+            <button class="btn" onclick="checkConnection()">RETRY CONNECTION</button>
+        </div>
+    </div>
+
+    <!-- Performance Prompt Screen -->
+    <div id="performance-screen" class="overlay-screen">
+        <div class="overlay-blur">
+            <h1 class="logo">Global Flight</h1>
+            <div class="logo-sub">Pro Avionics Edition</div>
+            <div class="menu-heading">Choose your graphics preset</div>
+            <div class="preset-row">
+                <div class="preset-card" role="button" tabindex="0" onclick="selectPerformance('fast')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectPerformance('fast')}">
+                    <span class="preset-ico">🚀</span>
+                    <h3>FAST PC</h3>
+                    <div class="preset-sub">The full experience</div>
+                    <ul><li>Real-time sun shadows</li><li>Textured, realistic buildings</li><li>High-detail smooth terrain</li><li>Long view distance</li></ul>
+                </div>
+                <div class="preset-card" role="button" tabindex="0" onclick="selectPerformance('slow')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectPerformance('slow')}">
+                    <span class="preset-ico">🔋</span>
+                    <h3>SLOW PC</h3>
+                    <div class="preset-sub">Smooth &amp; light</div>
+                    <ul><li>No shadows</li><li>Simple coloured buildings</li><li>Lighter terrain mesh</li><li>Shorter view distance</li></ul>
+                </div>
+            </div>
+            <div class="menu-hint">♪ Music starts with your first click · use the button in the corner to mute</div>
+        </div>
+    </div>
+
+    <!-- Cinematic Loading Screen -->
+    <div id="loading-screen" class="overlay-screen">
+        <div class="overlay-blur">
+            <h1 class="logo">Global Flight</h1>
+            <div class="logo-sub">Pro Avionics Edition</div>
+            <div class="load-card">
+                <div class="load-head">
+                    <div><div class="load-label">Departure</div><div id="load-dest" class="load-dest">New York (JFK)</div></div>
+                    <div id="load-pct" class="load-pct">0%</div>
+                </div>
+                <div id="loading-bar-container"><div id="loading-bar"></div></div>
+                <div id="loading-status">Booting Satellite Data...</div>
+                <div class="stage" id="stage-tiles"><span class="stage-ico">🛰️</span><span class="stage-name">Satellite imagery</span><span class="stage-val" id="st-tiles-val">0/0</span><div class="stage-bar"><i id="st-tiles-bar"></i></div></div>
+                <div class="stage" id="stage-terr"><span class="stage-ico">⛰️</span><span class="stage-name">Terrain elevation</span><span class="stage-val" id="st-terr-val">0/0</span><div class="stage-bar"><i id="st-terr-bar"></i></div></div>
+                <div class="stage" id="stage-bldg"><span class="stage-ico">🏙️</span><span class="stage-name">3D city buildings</span><span class="stage-val" id="st-bldg-val">waiting</span><div class="stage-bar"><i id="st-bldg-bar"></i></div></div>
+                <div id="load-tip"></div>
+                <button id="start-btn" onclick="startFlight()">▶ Start Flight</button>
+            </div>
+        </div>
+        <div class="credits">Imagery © Esri · Elevation: Mapzen / AWS Terrain Tiles · Buildings © OpenStreetMap contributors</div>
+    </div>
+
+    <!-- In-Game UI -->
+    <div id="fps-counter">FPS: --</div>
+    <div id="render-stats">Draw calls: --</div> 
+
+    <div id="hud-overlay">
+        <div id="heading-tape"><canvas id="heading-canvas" width="400" height="30"></canvas></div>
+        <div id="heading-marker"></div>
+        <div id="pitch-ladder"><div id="pitch-container" class="ladder-container"></div></div>
+    </div>
+
+    <div id="ui">
+        <div class="gauge">ALT: <span id="alt">0</span> ft</div>
+        <div class="gauge">SPD: <span id="spd">0</span> kn</div>
+        <div class="gauge">THR: <span id="thr">0</span>%</div>
+        <div class="gauge">V/S: <span id="vs">0</span> fpm</div>
+        <div class="gauge" style="font-size: 0.9rem;">FUEL: <span id="fuel">100</span>%
+            <div class="fuel-bar"><div id="fuel-fill"></div></div>
+        </div>
+        <div id="flight-status" class="text-xs text-cyan-400 mt-2 font-bold uppercase tracking-wider drop-shadow-md">ON GROUND</div>
+    </div>
+
+    <div id="building-hud">BUILDING SCAN: NONE</div>
+    <div id="gear-indicator" onclick="toggleGear()" class="border border-white/20">GEAR DOWN</div>
+    <div id="stunt-msg">BARREL ROLL!</div>
+
+    <div id="map-tool" onclick="toggleBigMap(true)" style="right: 350px; transition: right 0.3s ease;">
+        <canvas id="map-canvas" width="200" height="200"></canvas>
+        <div id="map-pointer"></div>
+        <div id="map-hint">CLICK TO EXPAND</div>
+    </div>
+
+
+    <!-- Sidebar Avionics Controller -->
+    <div id="sidebar" class="fixed top-0 right-0 h-full w-[320px] bg-slate-950/90 border-l border-cyan-500/30 text-white shadow-2xl z-50 flex flex-col justify-between translate-x-0">
+        
+        <!-- Tab Trigger Button -->
+        <button id="sidebar-toggle" onclick="toggleSidebar()" class="absolute left-[-40px] top-1/2 -translate-y-1/2 w-10 h-24 bg-slate-950/85 border-l border-t border-b border-cyan-500/30 rounded-l-xl flex flex-col items-center justify-center cursor-pointer shadow-lg hover:text-cyan-400 focus:outline-none">
+            <span id="toggle-icon" class="text-xs font-black tracking-widest text-cyan-500 uppercase rotate-90 inline-block pointer-events-none">CLOSE</span>
+        </button>
+
+        <!-- Sidebar Content -->
+        <div class="p-5 flex-1 overflow-y-auto space-y-6">
+            
+            <!-- Header -->
+            <div class="border-b border-cyan-500/20 pb-4 text-center">
+                <h2 class="text-cyan-400 text-lg font-black tracking-widest uppercase">Copilot Flight Deck</h2>
+                <p class="text-[10px] text-slate-400 tracking-widest uppercase mt-1">Instrument Control System</p>
+            </div>
+
+            <!-- Autopilot Control Section -->
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold tracking-wider text-slate-300 uppercase">Autopilot Master</span>
+                    <label class="relative inline-flex items-center cursor-pointer select-none">
+                        <input type="checkbox" id="ap-toggle" class="sr-only peer" onchange="toggleAutopilot(this.checked)">
+                        <div class="w-11 h-6 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-slate-300 after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyan-500"></div>
+                    </label>
+                </div>
+
+                <!-- Guidance Readouts -->
+                <div class="grid grid-cols-2 gap-2 bg-slate-900/60 p-3 rounded-md border border-cyan-500/10 text-center font-mono">
+                    <div class="border-r border-slate-800">
+                        <div class="text-[9px] text-slate-400 uppercase">AP Heading</div>
+                        <div id="ap-heading-readout" class="text-sm font-bold text-cyan-400">---°</div>
+                    </div>
+                    <div>
+                        <div class="text-[9px] text-slate-400 uppercase">AP Status</div>
+                        <div id="ap-status-readout" class="text-sm font-bold text-slate-400">OFF</div>
+                    </div>
+                </div>
+
+                <!-- Target Setting: Altitude & Speed -->
+                <div class="space-y-3 bg-slate-900/40 p-3 rounded-md border border-slate-800">
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs font-bold">
+                            <span class="text-slate-300">Cruising Altitude</span>
+                            <span class="text-cyan-400 font-mono"><span id="target-alt-val">35,000</span> ft</span>
+                        </div>
+                        <input type="range" id="ap-target-alt" min="1000" max="45000" step="500" value="35000" oninput="updateApTargets()" class="w-full accent-cyan-500 h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs font-bold">
+                            <span class="text-slate-300">Cruising Speed</span>
+                            <span class="text-cyan-400 font-mono"><span id="target-spd-val">480</span> kn</span>
+                        </div>
+                        <input type="range" id="ap-target-spd" min="120" max="600" step="10" value="480" oninput="updateApTargets()" class="w-full accent-cyan-500 h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold text-slate-300">Navigation Target</label>
+                        <select id="ap-target-dest" onchange="updateApTargets()" class="w-full bg-slate-900 text-white border border-slate-700 rounded p-1.5 text-xs font-bold focus:outline-none focus:border-cyan-500 font-mono">
+                            <option value="JFK">New York (JFK Airport)</option>
+                            <option value="LHR">London (LHR Airport)</option>
+                            <option value="HND">Tokyo (HND Airport)</option>
+                            <option value="DXB">Dubai (DXB Airport)</option>
+                            <option value="SFO">San Francisco (SFO Airport)</option>
+                            <option value="CDG">Paris (CDG Airport)</option>
+                            <option value="EVR">Mt. Everest Summit (Station)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Real-Time Weather Integration (Open-Meteo API) -->
+            <div class="space-y-3 pt-4 border-t border-cyan-500/20">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold tracking-wider text-slate-300 uppercase">Live Weather</span>
+                    <label class="relative inline-flex items-center cursor-pointer select-none">
+                        <input type="checkbox" id="weather-toggle" class="sr-only peer" onchange="toggleWeather(this.checked)">
+                        <div class="w-11 h-6 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-slate-300 after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyan-500"></div>
+                    </label>
+                </div>
+
+                <!-- Weather Card -->
+                <div id="weather-panel" class="bg-slate-900/60 p-4 rounded-md border border-cyan-500/10 space-y-3 font-mono text-xs text-slate-300">
+                    <div class="flex justify-between">
+                        <span>Condition:</span>
+                        <span id="weather-desc" class="text-cyan-400 font-bold">Default Sky</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Temperature:</span>
+                        <span id="weather-temp" class="text-cyan-400 font-bold">15.0°C</span>
+                    </div>
+                    <div class="flex justify-between flex-wrap">
+                        <span>Wind Speed:</span>
+                        <span id="weather-wind" class="text-cyan-400 font-bold">0.0 km/h</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Wind Bearing:</span>
+                        <span id="weather-wind-dir" class="text-cyan-400 font-bold">0°</span>
+                    </div>
+                    
+                    <button onclick="fetchRealTimeWeather()" id="weather-refresh" class="w-full mt-2 bg-slate-800 border border-cyan-500/30 py-1.5 rounded text-[10px] font-bold text-cyan-400 tracking-wider hover:bg-cyan-950 hover:border-cyan-400 transition-colors uppercase cursor-pointer hidden">
+                        Force Weather Pull
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quick Cruising Mode Button -->
+            <div class="pt-4 border-t border-cyan-500/20">
+                <button onclick="engageCruisingPerformance()" class="w-full bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-black py-2 rounded-lg text-xs uppercase tracking-widest shadow-md shadow-cyan-500/20 transition-all cursor-pointer">
+                    ⚡ Instant Cruising Speed
+                </button>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="p-4 bg-slate-900/40 text-center border-t border-slate-900 text-[10px] text-slate-500 font-mono">
+            V-SPEED MATCHED &bull; 60Hz FLIGHT LOOP
+        </div>
+    </div>
+
+
+    <div id="big-map-overlay">
+        <h2 class="text-cyan-400 font-black mb-2 text-3xl uppercase tracking-widest drop-shadow-md">WORLD EXPLORER</h2>
+        <div id="big-map-container">
+            <canvas id="big-map-canvas"></canvas>
+            <div style="position:absolute; bottom:10px; left:10px; pointer-events:none; background:rgba(0,0,0,0.8); color:white; padding:8px 12px; font-size:13px; border-radius:6px; border: 1px solid #0af; backdrop-filter: blur(4px);">
+                DRAG: Pan | SCROLL: Zoom | CLICK: Teleport to crosshair
+            </div>
+            <div style="position:absolute; top:50%; left:50%; width:24px; height:24px; transform:translate(-50%,-50%); pointer-events:none;">
+                <div style="position:absolute; top:50%; left:0; width:100%; height:2px; background:#0af; box-shadow: 0 0 4px #000;"></div>
+                <div style="position:absolute; left:50%; top:0; width:2px; height:100%; background:#0af; box-shadow: 0 0 4px #000;"></div>
+            </div>
+        </div>
+        <div id="big-map-ui">
+            <div style="display:flex; align-items:center; gap: 10px; background: rgba(0,0,0,0.6); padding: 10px 20px; border-radius: 30px; border: 1px solid #444;">
+                <span style="font-weight: bold;">Zoom:</span>
+                <input type="range" id="map-zoom-slider" min="2" max="19" value="12" step="0.1" oninput="updateMapZoom()" style="width: 150px;">
+            </div>
+            <button class="btn" onclick="teleportToMapCenter()" style="padding: 12px 30px; font-size: 1rem;">TELEPORT HERE</button>
+            <button class="btn btn-alt" onclick="toggleBigMap(false)" style="padding: 12px 30px; font-size: 1rem;">CLOSE</button>
+        </div>
+    </div>
+
+    <button id="settings-btn" onclick="toggleSettings()">⚙ SETTINGS</button>
+    <div id="settings-panel">
+        <h3 style="margin: 0 0 10px 0; color: #0af; border-bottom: 1px solid #444; padding-bottom: 5px;">FLIGHT COMPUTER</h3>
+        <div class="setting-item">
+            <label>Start Location</label>
+            <select id="start-loc" onchange="changeLocation(this.value)">
+                <option value="JFK">New York (JFK)</option>
+                <option value="LHR">London (Heathrow)</option>
+                <option value="HND">Tokyo (Haneda)</option>
+                <option value="DXB">Dubai (DXB)</option>
+                <option value="SFO">San Francisco (SFO)</option>
+                <option value="CDG">Paris (CDG)</option>
+                <option value="EVR">Mt. Everest (Summit)</option>
+            </select>
+        </div>
+        <div class="setting-item">
+            <label>Map Layer</label>
+            <select id="map-layer" onchange="updateSettings()">
+                <option value="satellite">Satellite (HD Day)</option>
+                <option value="osm">Street Map (Schematic)</option>
+            </select>
+        </div>
+        <div class="setting-item">
+            <label>Render Dist: <span id="render-val">4</span></label>
+            <input type="range" id="render-dist" min="1" max="8" value="4" oninput="updateSettings()">
+        </div>
+        <div class="setting-item">
+            <div style="display:flex; align-items:center; gap:10px; margin-top: 5px;">
+                <input type="checkbox" id="easy-mode" onchange="updateSettings()" style="width: 18px; height: 18px;">
+                <label for="easy-mode">Infinite Fuel / Arcade</label>
+            </div>
+        </div>
+        <div class="setting-item">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <input type="checkbox" id="bld-tex" onchange="updateSettings()" style="width: 18px; height: 18px;" checked>
+                <label for="bld-tex">Realistic building textures</label>
+            </div>
+        </div>
+        <button class="btn" onclick="refuel()" style="font-size: 13px; padding: 8px; margin-top: 10px; margin-left: 0; margin-right: 0;">REFUEL AIRCRAFT</button>
+        <button class="btn btn-alt" onclick="toggleSettings()" style="font-size: 13px; padding: 8px; width: 100%; margin-top: 5px; margin-left: 0; margin-right: 0;">CLOSE MENU</button>
+    </div>
+
+    <div id="controls-hint">
+        <b>W:</b> Nose Down | <b>S:</b> Nose Up<br>
+        <b>A/D:</b> Roll (auto-levels) | <b>Q/E:</b> Yaw<br>
+        <b>I/K:</b> Throttle | <b>L:</b> Gear<br>
+        <b>Shift:</b> Afterburner Boost<br>
+        <b>3:</b> Camera | <b>R:</b> Refuel<br>
+        <b>M:</b> Toggle Map View
+    </div>
+
+    <div id="overlay">
+        <h1 id="crash-reason" class="title-text" style="color: #fff; text-shadow: 0 0 20px #000;">CRASHED</h1>
+        <button class="btn" style="background: #fff; color: #b00;" onclick="resetFlight()">RESTART SIMULATION</button>
+    </div>
+
+
+    <script>
+        // --- Configuration ---
+        const TILE_SIZE = 1500; 
+        const ZOOM_3D = 15;
+
+        const AIRPORTS = { 
+            JFK: { lat: 40.6413, lon: -73.7781, heading: 4.4, alt: 13 },
+            LHR: { lat: 51.4700, lon: -0.4543, heading: 4.7, alt: 83 },
+            HND: { lat: 35.5494, lon: 139.7798, heading: 3.0, alt: 21 },
+            DXB: { lat: 25.2532, lon: 55.3657, heading: 2.1, alt: 62 },
+            SFO: { lat: 37.6213, lon: -122.3790, heading: 0.1, alt: 13 },
+            CDG: { lat: 49.0097, lon: 2.5479, heading: 1.4, alt: 390 },
+            EVR: { lat: 27.9881, lon: 86.9250, heading: 0.0, alt: 35000 }
+        };
+        
+        const getOSMTileUrl = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+        const getArcGISTileUrl = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+
+        // --- Core State ---
+        let scene, camera, renderer, clock, planeMesh;
+        let terrainGroup, cloudGroup, buildingGroup, activeTiles = new Map();
+        let loadedBuildings = new Set();
+        let buildingQueue = []; 
+        let dirLight; // Dynamic sun
+        
+        // --- Bright Daytime Material Palette ---
+        const mats = {
+            default: new THREE.MeshLambertMaterial({ color: 0xe0e0df }),
+            glass: new THREE.MeshPhongMaterial({ color: 0x88bbdd, shininess: 100, specular: 0xffffff, reflectivity: 0.5 }),
+            concrete: new THREE.MeshLambertMaterial({ color: 0xbbbbbb }),
+            residential: new THREE.MeshLambertMaterial({ color: 0xddccbb }),
+            stadium: new THREE.MeshLambertMaterial({ color: 0xccddee })
+        };
+        // Merged buildings share ONE vertex-coloured Lambert material (colour comes from the building's own material);
+        // only glass towers (Phong) need a second batch. Fewer materials = fewer draw calls.
+        mats.merged = new THREE.MeshLambertMaterial({ vertexColors: true });
+
+        let isCrashed = false;
+        let isGameStarted = false;
+        let initialBuildingsLoaded = false;
+        let isFetchingBuildings = false;
+        let lastBuildingFetchPos = { lat: 0, lon: 0 };
+        let config = { easyMode: false, renderRange: 4, thirdPerson: false, mapLayer: 'satellite', buildingTextures: true };
+        
+        // --- Performance & Optimization Settings ---
+        let pcMode = 'fast'; 
+        let bldgBatchSize = 15; 
+        let bldgTimeLimit = 30; 
+        
+        // --- Cruising Flight Characteristics State ---
+        let flight = {
+            pos: { ...AIRPORTS.JFK },
+            alt: AIRPORTS.JFK.alt + 10,
+            speed: 0,
+            throttle: 0,
+            vs: 0,
+            fuel: 100,
+            onGround: true,
+            gearDown: true,
+            rotation: new THREE.Euler(0, -AIRPORTS.JFK.heading, 0, 'YXZ'),
+            velocity: { pitch: 0, roll: 0, yaw: 0 },
+            groundHeight: AIRPORTS.JFK.alt,
+            buildingHeight: 0,
+            exhausts: []
+        };
+
+        // --- Autopilot Avionics Control state ---
+        let autopilot = {
+            enabled: false,
+            targetAlt: 35000,
+            targetSpd: 480,
+            destination: 'LHR',
+            status: 'OFF'
+        };
+
+        // --- Real-Time Weather state ---
+        let weather = {
+            enabled: false,
+            desc: "Default Sky",
+            temp: "15.0°C",
+            windSpd: "0.0 km/h",
+            windDir: "0",
+            lastFetch: 0
+        };
+
+        let mapViewState = { lat: AIRPORTS.JFK.lat, lon: AIRPORTS.JFK.lon, zoom: 12, isDragging: false, lastX: 0, lastY: 0 };
+        let frames = 0, lastMapUpdate = 0;
+        const keys = {};
+        let rollAngle = 0;
+        let frameId = 0;     // never-resetting frame counter (`frames` is reset every second for the FPS readout)
+        let uiTimer = 0;
+
+        // --- Small math helpers ---
+        const DEG = Math.PI / 180;
+        const clamp = (v, lo, hi) => (v < lo ? lo : (v > hi ? hi : v));
+        // wrap an angle (radians) into [-PI, PI] so we always take the SHORT way round
+        const wrapPi = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+        function haversineMeters(lat1, lon1, lat2, lon2) {
+            const dLat = (lat2 - lat1) * DEG, dLon = (lon2 - lon1) * DEG;
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * DEG) * Math.cos(lat2 * DEG) * Math.sin(dLon / 2) ** 2;
+            return 2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(a)));
+        }
+
+        // --- Cheap DOM writes: only touch the DOM when the value actually changed ---
+        function setText(node, value) {
+            const str = String(value);
+            if (node._txt !== str) { node._txt = str; node.textContent = str; }
+        }
+        function setStyle(node, prop, value) {
+            const k = '_s_' + prop;
+            if (node[k] !== value) { node[k] = value; node.style[prop] = value; }
+        }
+        const dom = {
+            alt: document.getElementById('alt'), spd: document.getElementById('spd'),
+            thr: document.getElementById('thr'), vs: document.getElementById('vs'),
+            fuel: document.getElementById('fuel'), fuelFill: document.getElementById('fuel-fill'),
+            flightStatus: document.getElementById('flight-status'),
+            buildingHud: document.getElementById('building-hud'),
+            apHdg: document.getElementById('ap-heading-readout'), apStatus: document.getElementById('ap-status-readout'),
+            pitchContainer: document.getElementById('pitch-container'),
+            renderStats: document.getElementById('render-stats'),
+            loadingStatus: document.getElementById('loading-status'), loadingBar: document.getElementById('loading-bar'),
+            startBtn: document.getElementById('start-btn'),
+            bigMapOverlay: document.getElementById('big-map-overlay'), mapPointer: document.getElementById('map-pointer')
+        };
+
+        // --- Contrails: a fixed pool of puffs that get recycled (no per-frame allocations / material clones) ---
+        const CONTRAIL_POOL_SIZE = 120;
+        const contrailPool = [];
+        let contrailCursor = 0;
+        const contrailGeo = new THREE.PlaneGeometry(1.5, 1.5);
+        const contrailMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, side: THREE.DoubleSide });
+        const _offsetVec = new THREE.Vector3();
+        function initContrailPool() {
+            for (let i = 0; i < CONTRAIL_POOL_SIZE; i++) {
+                const m = new THREE.Mesh(contrailGeo, contrailMat.clone());
+                m.visible = false;
+                scene.add(m);
+                contrailPool.push(m);
+            }
+        }
+        function spawnContrails() {
+            const p = latLonToTilePos(flight.pos.lat, flight.pos.lon, ZOOM_3D);
+            for (const xOff of [-3.8, 3.8]) {
+                _offsetVec.set(xOff, 0, 1).applyEuler(flight.rotation);
+                const m = contrailPool[contrailCursor];
+                contrailCursor = (contrailCursor + 1) % CONTRAIL_POOL_SIZE;
+                m.position.set(p.x + _offsetVec.x, flight.alt * 0.1 + _offsetVec.y, p.y + _offsetVec.z);
+                m.rotation.copy(flight.rotation);
+                m.scale.set(1, 1, 1);
+                m.material.opacity = 0.4;
+                m.visible = true;
+            }
+        }
+
+        // --- Terrain tile streaming state ---
+        let lastTileX = NaN, lastTileY = NaN, lastTileCheck = 0, tilesDirty = true, tilesLoading = 0;
+        const MAX_TILE_LOADS = 10;
+        const failedTiles = new Map();   // tile key -> time (ms) before which we won't retry
+
+        // --- Building batching + collision index ---
+        // Buildings are merged into a few big meshes (one per ~1 tile x material) instead of one mesh each,
+        // which cuts draw calls (and the shadow pass) by an order of magnitude.
+        const BLDG_FLUSH_LOADING = 600;   // merge once this many are waiting (loading screen)
+        const BLDG_FLUSH_FLYING = 80;     // ... while flying (smaller = buildings pop in sooner)
+        const BLDG_FLUSH_MAX_WAIT = 350;  // ms: never let finished buildings wait longer than this before they are shown
+        let lastFlushTime = 0;
+        let pendingBuildings = [];
+        const INDEX_CELL = 200;           // collision grid cell size (world units)
+        const buildingIndex = new Map();  // "ix,iz" -> Set(records)
+        let hudBuildingShown = false;
+
+        const mapCanvas = document.getElementById('map-canvas');
+        const mapCtx = mapCanvas.getContext('2d', { alpha: false });
+        const bigMapCanvas = document.getElementById('big-map-canvas');
+        const bigMapCtx = bigMapCanvas.getContext('2d', { alpha: false });
+        const hdgCanvas = document.getElementById('heading-canvas');
+        const hdgCtx = hdgCanvas.getContext('2d');
+
+        // ============================================================
+        //  MENU BACKDROP  - animated dusk sky, drifting clouds, a passing airliner, ridge lines and a lit skyline
+        // ============================================================
+        const MenuBackdrop = (() => {
+            const cv = document.getElementById('menu-bg');
+            const g = cv.getContext('2d');
+            let running = false, raf = 0, W = 0, H = 0, lastDraw = 0;
+            const t0 = performance.now();
+            let stars = [], clouds = [], skyline = [];
+            const sprites = [];
+            const rnd = (a, b) => a + Math.random() * (b - a);
+
+            function makeSprite(w, h) {
+                const c = document.createElement('canvas');
+                c.width = w; c.height = h;
+                const x = c.getContext('2d');
+                for (let i = 0; i < 16; i++) {
+                    const px = w * rnd(0.18, 0.82), py = h * rnd(0.5, 0.72), r = h * rnd(0.2, 0.46);
+                    const gr = x.createRadialGradient(px, py, 0, px, py, r);
+                    gr.addColorStop(0, 'rgba(255,255,255,0.85)');
+                    gr.addColorStop(0.55, 'rgba(255,255,255,0.35)');
+                    gr.addColorStop(1, 'rgba(255,255,255,0)');
+                    x.fillStyle = gr; x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2); x.fill();
+                }
+                return c;
+            }
+
+            function layout() {
+                W = cv.width = Math.max(320, window.innerWidth);
+                H = cv.height = Math.max(240, window.innerHeight);
+                if (sprites.length === 0) for (let i = 0; i < 4; i++) sprites.push(makeSprite(520, 190));
+                stars = [];
+                for (let i = 0; i < 150; i++) stars.push({ x: rnd(0, W), y: rnd(0, H * 0.5), r: rnd(0.4, 1.4), ph: rnd(0, 6.28) });
+                clouds = [];
+                for (let i = 0; i < 18; i++) {
+                    const layer = i % 3;
+                    clouds.push({ layer, spr: sprites[i % sprites.length], x: rnd(-400, W), y: H * (0.10 + layer * 0.17) + rnd(-30, 40),
+                                  s: 0.55 + layer * 0.45 + rnd(0, 0.3), v: 5 + layer * 8, a: 0.26 + layer * 0.17 });
+                }
+                skyline = [];
+                let x = -20;
+                while (x < W + 20) {
+                    const w = rnd(26, 70), h = rnd(30, 150) * (0.6 + 0.8 * Math.abs(Math.sin(x * 0.004)));
+                    const lights = [];
+                    for (let wy = 10; wy < h - 6; wy += 9) for (let wx = 6; wx < w - 8; wx += 9) if (Math.random() < 0.42) lights.push({ x: wx, y: wy, ph: rnd(0, 6.28) });
+                    skyline.push({ x, w, h, lights });
+                    x += w + rnd(0, 8);
+                }
+            }
+
+            function ridge(sec, base, amp, seed, speed, color) {
+                g.beginPath(); g.moveTo(0, H);
+                for (let x = 0; x <= W + 10; x += 10) {
+                    const xx = x + sec * speed;
+                    const y = base - amp * (0.55 * Math.sin(xx * 0.0045 + seed) + 0.3 * Math.sin(xx * 0.011 + seed * 2.1) + 0.15 * Math.sin(xx * 0.027 + seed * 3.3) + 0.6);
+                    g.lineTo(x, y);
+                }
+                g.lineTo(W + 10, H); g.closePath(); g.fillStyle = color; g.fill();
+            }
+            function drawClouds(layer, dt) {
+                for (const c of clouds) {
+                    if (c.layer !== layer) continue;
+                    c.x += c.v * dt;
+                    const w = 520 * c.s, h = 190 * c.s;
+                    if (c.x > W + 40) c.x = -w - 20;
+                    g.globalAlpha = c.a;
+                    g.drawImage(c.spr, c.x, c.y, w, h);
+                }
+                g.globalAlpha = 1;
+            }
+            function planePos(u) {
+                return { x: -160 + u * (W + 320), y: H * 0.27 - Math.sin(u * Math.PI) * H * 0.07 + Math.sin(u * 11) * 3 };
+            }
+            function drawPlane(x, y, ang, sc) {
+                g.save(); g.translate(x, y); g.rotate(ang); g.scale(sc, sc);
+                g.fillStyle = '#c3d4ea'; g.beginPath(); g.moveTo(10, 3); g.lineTo(-32, 28); g.lineTo(-44, 28); g.lineTo(-18, 3); g.closePath(); g.fill();            // wing
+                g.fillStyle = '#e4eefa'; g.beginPath(); g.moveTo(-50, -4); g.lineTo(-70, -32); g.lineTo(-57, -32); g.lineTo(-32, -4); g.closePath(); g.fill();       // tail fin
+                const body = g.createLinearGradient(0, -10, 0, 10); body.addColorStop(0, '#ffffff'); body.addColorStop(1, '#b8d0ee');
+                g.fillStyle = body; g.beginPath(); g.moveTo(-72, -3); g.quadraticCurveTo(-74, -10, -60, -10); g.lineTo(50, -10);
+                g.quadraticCurveTo(86, -9, 88, 1); g.quadraticCurveTo(82, 10, 50, 10); g.lineTo(-58, 7); g.quadraticCurveTo(-72, 5, -72, -3); g.closePath(); g.fill();   // fuselage
+                g.fillStyle = 'rgba(30,60,100,0.85)'; for (let i = 0; i < 12; i++) g.fillRect(-46 + i * 8, -5, 3.4, 2.8);                                                // windows
+                g.beginPath(); g.moveTo(60, -7); g.quadraticCurveTo(76, -7, 80, -1); g.lineTo(60, -1); g.fill();                                                          // cockpit
+                g.fillStyle = '#2aa8ff'; g.fillRect(-62, 3, 120, 2);                                                                                                       // stripe
+                g.fillStyle = '#aebfd8'; g.beginPath(); g.ellipse(-2, 13, 13, 5.5, 0, 0, Math.PI * 2); g.fill();                                                           // engine
+                g.restore();
+            }
+
+            function draw(now, dt) {
+                const sec = (now - t0) / 1000;
+                const sky = g.createLinearGradient(0, 0, 0, H);
+                sky.addColorStop(0, '#071433'); sky.addColorStop(0.36, '#1d4a8c'); sky.addColorStop(0.66, '#d9876a'); sky.addColorStop(0.85, '#ffc78a'); sky.addColorStop(1, '#ffe6bd');
+                g.fillStyle = sky; g.fillRect(0, 0, W, H);
+
+                for (const st of stars) {
+                    const a = (0.3 + 0.3 * Math.sin(sec * 1.6 + st.ph)) * Math.max(0, 1 - st.y / (H * 0.5));
+                    g.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`; g.fillRect(st.x, st.y, st.r, st.r);
+                }
+                const sx = W * 0.72, sy = H * 0.78, sr = H * 0.75;
+                const sun = g.createRadialGradient(sx, sy, 0, sx, sy, sr);
+                sun.addColorStop(0, 'rgba(255,240,200,0.95)'); sun.addColorStop(0.12, 'rgba(255,200,130,0.55)'); sun.addColorStop(0.5, 'rgba(255,150,100,0.12)'); sun.addColorStop(1, 'rgba(255,150,100,0)');
+                g.fillStyle = sun; g.fillRect(0, 0, W, H);
+
+                drawClouds(0, dt);
+
+                // airliner crossing the sky with a contrail
+                const u = (sec % 42) / 42;
+                for (let k = 60; k >= 1; k--) {
+                    const q = planePos(u - k * 0.0016);
+                    g.fillStyle = `rgba(255,255,255,${(0.34 * (1 - k / 60)).toFixed(3)})`;
+                    g.beginPath(); g.arc(q.x - 70, q.y + 4, 1.6 + k * 0.05, 0, Math.PI * 2); g.fill();
+                }
+                const p0 = planePos(u), p1 = planePos(u + 0.002);
+                drawPlane(p0.x, p0.y, Math.atan2(p1.y - p0.y, p1.x - p0.x), Math.max(0.7, W / 1500));
+
+                drawClouds(1, dt);
+                ridge(sec, H * 0.80, 90, 1.3, 6, 'rgba(38,62,112,0.92)');
+                drawClouds(2, dt);
+                ridge(sec, H * 0.88, 70, 4.1, 11, '#14274c');
+
+                // city skyline with twinkling windows
+                const baseY = H + 2;
+                g.fillStyle = '#091730';
+                for (const b of skyline) g.fillRect(b.x, baseY - b.h, b.w, b.h);
+                g.fillStyle = 'rgba(255,214,140,0.8)';
+                g.beginPath();
+                for (const b of skyline) for (const l of b.lights) if (Math.sin(sec * 0.7 + l.ph) > -0.55) g.rect(b.x + l.x, baseY - b.h + l.y, 3, 4);
+                g.fill();
+            }
+
+            function loop(now) {
+                if (!running) return;
+                raf = requestAnimationFrame(loop);
+                if (now - lastDraw < 32) return;     // ~30 fps is plenty for a backdrop
+                const dt = Math.min(0.1, (now - lastDraw) / 1000);
+                lastDraw = now;
+                draw(now, dt);
+            }
+            window.addEventListener('resize', () => { if (running) layout(); });
+            return {
+                start() { if (running) return; running = true; layout(); cv.style.display = 'block'; lastDraw = 0; raf = requestAnimationFrame(loop); },
+                stop() { running = false; cancelAnimationFrame(raf); cv.style.display = 'none'; }
+            };
+        })();
+
+        // ============================================================
+        //  MENU MUSIC - generated live with the Web Audio API (no audio files to download).
+        //  A slow, warm "take-off" theme: Bm9 - Gmaj9 - Dmaj9 - Aadd9, soft pads, sparkling plucks through a delay, deep bass, airy wind.
+        // ============================================================
+        const Music = (() => {
+            const BPM = 76, BEAT = 60 / BPM, BAR = BEAT * 4, VOL = 0.9;
+            const CHORDS = [
+                { bass: 47, pad: [59, 62, 66, 69, 73] },   // Bm9
+                { bass: 43, pad: [55, 59, 62, 66, 69] },   // Gmaj9
+                { bass: 50, pad: [57, 61, 64, 66, 69] },   // Dmaj9
+                { bass: 45, pad: [57, 59, 61, 64, 69] }    // A add9
+            ];
+            const ARP = [0, 2, 3, 4, 3, 2, 1, 2];
+            let ctx = null, master = null, bus = null, dly = null, timer = null, stopTimer = null;
+            let wanted = false, unlocked = false, muted = false, nextBar = 0, barIdx = 0, gestureBound = false;
+            try { muted = localStorage.getItem('gf_music_muted') === '1'; } catch (e) {}
+            const btn = document.getElementById('music-btn');
+            const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+            function updateBtn() {
+                btn.classList.toggle('off', muted);
+                btn.title = muted ? 'Music is off - click to turn on' : 'Music is on - click to mute';
+            }
+
+            function impulse(c, seconds, decay) {
+                const len = Math.floor(c.sampleRate * seconds), buf = c.createBuffer(2, len, c.sampleRate);
+                for (let ch = 0; ch < 2; ch++) {
+                    const d = buf.getChannelData(ch);
+                    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+                }
+                return buf;
+            }
+
+            function build() {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return false;
+                try {
+                    ctx = new AC();
+                    master = ctx.createGain(); master.gain.value = 0;
+                    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3;
+                    master.connect(comp); comp.connect(ctx.destination);
+
+                    bus = ctx.createGain(); bus.gain.value = 1;
+                    const dry = ctx.createGain(); dry.gain.value = 0.8; bus.connect(dry); dry.connect(master);
+                    const rev = ctx.createConvolver(); rev.buffer = impulse(ctx, 3.8, 2.6);
+                    const wet = ctx.createGain(); wet.gain.value = 0.6; bus.connect(rev); rev.connect(wet); wet.connect(master);
+
+                    dly = ctx.createGain(); dly.gain.value = 1;                 // pluck send -> dotted-eighth echo
+                    const echo = ctx.createDelay(2); echo.delayTime.value = BEAT * 0.75;
+                    const fb = ctx.createGain(); fb.gain.value = 0.38;
+                    const echoOut = ctx.createGain(); echoOut.gain.value = 0.55;
+                    dly.connect(echo); echo.connect(fb); fb.connect(echo); echo.connect(echoOut); echoOut.connect(bus);
+
+                    // airy wind bed
+                    const nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), nd = nb.getChannelData(0);
+                    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+                    const src = ctx.createBufferSource(); src.buffer = nb; src.loop = true;
+                    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 0.4;
+                    const ng = ctx.createGain(); ng.gain.value = 0.013;
+                    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07;
+                    const lg = ctx.createGain(); lg.gain.value = 260;
+                    lfo.connect(lg); lg.connect(bp.frequency);
+                    src.connect(bp); bp.connect(ng); ng.connect(bus);
+                    src.start(); lfo.start();
+                    return true;
+                } catch (e) { console.warn('Audio unavailable', e); ctx = null; return false; }
+            }
+
+            function pluck(t, midi, vel) {
+                const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = mtof(midi);
+                const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600;
+                const g = ctx.createGain();
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.linearRampToValueAtTime(vel, t + 0.01);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+                o.connect(f); f.connect(g); g.connect(bus); g.connect(dly);
+                o.start(t); o.stop(t + 1.6);
+            }
+
+            function scheduleBar(t, idx) {
+                const ch = CHORDS[idx % CHORDS.length];
+                // pads: two slightly detuned saws per note, slow swell
+                ch.pad.forEach((m) => {
+                    for (const det of [-7, 7]) {
+                        const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.detune.value = det + (Math.random() - 0.5) * 4;
+                        const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1100; f.Q.value = 0.6;
+                        const g = ctx.createGain();
+                        g.gain.setValueAtTime(0.0001, t);
+                        g.gain.linearRampToValueAtTime(0.026, t + 1.4);
+                        g.gain.setValueAtTime(0.026, t + BAR - 0.2);
+                        g.gain.linearRampToValueAtTime(0.0001, t + BAR + 2.2);
+                        o.connect(f); f.connect(g); g.connect(bus);
+                        o.start(t); o.stop(t + BAR + 2.3);
+                    }
+                });
+                // bass
+                const b = ctx.createOscillator(); b.type = 'sine'; b.frequency.value = mtof(ch.bass);
+                const bg = ctx.createGain();
+                bg.gain.setValueAtTime(0.0001, t);
+                bg.gain.linearRampToValueAtTime(0.17, t + 0.5);
+                bg.gain.setValueAtTime(0.17, t + BAR - 0.3);
+                bg.gain.linearRampToValueAtTime(0.0001, t + BAR + 0.5);
+                b.connect(bg); bg.connect(master);
+                b.start(t); b.stop(t + BAR + 0.6);
+                // arpeggio (a few notes are skipped for a human feel)
+                for (let i = 0; i < ARP.length; i++) {
+                    if (Math.random() < 0.12) continue;
+                    pluck(t + i * BEAT / 2, ch.pad[ARP[i]] + 12, 0.04 + (i % 4 === 0 ? 0.012 : 0));
+                }
+                if (idx % 2 === 0) pluck(t, ch.pad[4] + 12, 0.05);      // bell on the downbeat every other bar
+            }
+
+            function tick() {
+                if (!ctx) return;
+                while (nextBar < ctx.currentTime + 1.6) { scheduleBar(nextBar, barIdx++); nextBar += BAR; }
+            }
+            function applyVolume() {
+                if (!ctx) return;
+                const target = (wanted && !muted) ? VOL : 0;
+                master.gain.cancelScheduledValues(ctx.currentTime);
+                master.gain.setTargetAtTime(target, ctx.currentTime, wanted ? 0.9 : 0.7);
+            }
+            function begin() {
+                if (!ctx && !build()) return;
+                if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; }
+                if (ctx.resume) ctx.resume();
+                if (!timer) { nextBar = ctx.currentTime + 0.15; timer = setInterval(tick, 250); tick(); }
+                applyVolume();
+            }
+            function unlock() {
+                unlocked = true;
+                ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.removeEventListener(ev, unlock, true));
+                if (wanted) begin();
+            }
+            function bindGesture() {
+                if (gestureBound || unlocked) return;
+                gestureBound = true;
+                ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, unlock, true));   // browsers only allow audio after a click/key
+            }
+
+            updateBtn();
+            return {
+                want(on) {
+                    wanted = on;
+                    if (on) { bindGesture(); if (unlocked) begin(); }
+                    else if (ctx) {
+                        applyVolume();                                    // fade out ...
+                        if (stopTimer) clearTimeout(stopTimer);
+                        stopTimer = setTimeout(() => { if (!wanted && timer) { clearInterval(timer); timer = null; if (ctx.suspend) ctx.suspend(); } }, 3500);   // ... then stop scheduling
+                    }
+                },
+                toggle() {
+                    muted = !muted;
+                    try { localStorage.setItem('gf_music_muted', muted ? '1' : '0'); } catch (e) {}
+                    updateBtn();
+                    if (!muted && wanted && unlocked) begin(); else applyVolume();
+                }
+            };
+        })();
+
+        // ============================================================
+        //  SCREENS
+        // ============================================================
+        const AIRPORT_NAMES = {
+            JFK: 'New York (JFK)', LHR: 'London (Heathrow)', HND: 'Tokyo (Haneda)', DXB: 'Dubai (DXB)',
+            SFO: 'San Francisco (SFO)', CDG: 'Paris (CDG)', EVR: 'Mt. Everest (Summit)'
+        };
+        let pendingDestLabel = null;
+        const MENU_SCREENS = ['offline-screen', 'performance-screen', 'loading-screen'];
+        const musicBtnEl = document.getElementById('music-btn');
+        function showScreen(id) {
+            MENU_SCREENS.forEach(n => { document.getElementById(n).style.display = (n === id) ? 'block' : 'none'; });
+            if (id) {
+                MenuBackdrop.start();
+                musicBtnEl.style.display = 'block';
+                if (id !== 'offline-screen') Music.want(true);
+            } else {
+                MenuBackdrop.stop();
+                musicBtnEl.style.display = 'none';
+                Music.want(false);
+            }
+        }
+
+        // --- Network & Startup Logic ---
+        window.onload = () => {
+            ghLoadIndex();                  // look for baked building tiles in the repository straight away
+            checkConnection();
+            window.addEventListener('offline', () => showScreen('offline-screen'));
+            window.addEventListener('online', () => {
+                if (!scene) showScreen('performance-screen');
+                else showScreen(isGameStarted ? null : 'loading-screen');
+            });
+        };
+
+        function checkConnection() {
+            if (navigator.onLine) showScreen(!scene ? 'performance-screen' : (isGameStarted ? null : 'loading-screen'));
+            else showScreen('offline-screen');
+        }
+
+        function selectPerformance(mode) {
+            pcMode = mode;
+
+            if (mode === 'fast') {
+                config.renderRange = 4;
+                bldgBatchSize = 400; // the time budget below is the real limit
+                bldgTimeLimit = 9;   // ms of building work per frame
+                config.buildingTextures = true;
+            } else {
+                config.renderRange = 2; // Much smaller render distance
+                bldgBatchSize = 40;  // keep a steady framerate
+                bldgTimeLimit = 4;
+                config.buildingTextures = false;
+            }
+
+            document.getElementById('render-dist').value = config.renderRange;
+            document.getElementById('render-val').innerText = config.renderRange;
+            document.getElementById('bld-tex').checked = config.buildingTextures;
+
+            startLoadingScreen(AIRPORT_NAMES[document.getElementById('start-loc').value] || 'New York (JFK)');
+            init3D();
+        }
+
+        // --- STREAMING_CHUNK: Initiating Scene Graphics with daytime ambiance ---
+
+        function init3D() {
+            scene = new THREE.Scene();
+            // Daytime Sky Background
+            scene.background = new THREE.Color(0x87ceeb); 
+            scene.fog = new THREE.FogExp2(0x87ceeb, 0.00002);
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 50000);
+            renderer = new THREE.WebGLRenderer({ antialias: pcMode === 'fast' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio > 1 ? (pcMode === 'fast' ? 1.5 : 1) : 1);
+            
+            if (pcMode === 'fast') {
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            }
+            document.body.appendChild(renderer.domElement);
+
+            // --- Daytime Lighting ---
+            scene.add(new THREE.AmbientLight(0xffffff, 0.5)); // Bright ambient fill
+            
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444455, 0.6); // Sky color, ground color, intensity
+            hemiLight.position.set(0, 5000, 0);
+            scene.add(hemiLight);
+
+            dirLight = new THREE.DirectionalLight(0xffffee, 1.2); // Warm sunlight
+            dirLight.position.set(2000, 3000, 2000);
+            
+            if (pcMode === 'fast') {
+                dirLight.castShadow = true;
+                dirLight.shadow.camera.top = 3000;
+                dirLight.shadow.camera.bottom = -3000;
+                dirLight.shadow.camera.left = -3000;
+                dirLight.shadow.camera.right = 3000;
+                dirLight.shadow.camera.near = 100;
+                dirLight.shadow.camera.far = 10000;
+                dirLight.shadow.mapSize.width = 2048;
+                dirLight.shadow.mapSize.height = 2048;
+                dirLight.shadow.bias = -0.0005;
+            }
+            scene.add(dirLight);
+
+            terrainGroup = new THREE.Group();
+            scene.add(terrainGroup);
+            buildingGroup = new THREE.Group();
+            scene.add(buildingGroup);
+            cloudGroup = new THREE.Group();
+            scene.add(cloudGroup);
+            createClouds();
+
+            // Setup Plane
+            const planeGeo = new THREE.BoxGeometry(2, 0.5, 5);
+            const wingGeo = new THREE.BoxGeometry(8, 0.1, 2);
+            const planeMat = new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.3, metalness: 0.8 });
+            planeMesh = new THREE.Group();
+            const body = new THREE.Mesh(planeGeo, planeMat);
+            const wings = new THREE.Mesh(wingGeo, planeMat);
+            const tail = new THREE.Mesh(new THREE.BoxGeometry(3, 0.1, 1), planeMat);
+            tail.position.set(0, 0, 2);
+            
+            if (pcMode === 'fast') {
+                body.castShadow = true; wings.castShadow = true; tail.castShadow = true;
+                body.receiveShadow = true; wings.receiveShadow = true; tail.receiveShadow = true;
+            }
+
+            planeMesh.add(body, wings, tail);
+            
+            // Afterburner Exhausts
+            const exhaustGeo = new THREE.ConeGeometry(0.5, 2.5, 8);
+            const exhaustMat = new THREE.MeshBasicMaterial({ color: 0xff5500, transparent: true, opacity: 0.9 });
+            const ex1 = new THREE.Mesh(exhaustGeo, exhaustMat); ex1.position.set(-1.2, 0, 2.5); ex1.rotation.x = Math.PI/2; ex1.visible = false;
+            const ex2 = new THREE.Mesh(exhaustGeo, exhaustMat); ex2.position.set(1.2, 0, 2.5); ex2.rotation.x = Math.PI/2; ex2.visible = false;
+            planeMesh.add(ex1, ex2);
+            flight.exhausts = [ex1, ex2];
+
+            scene.add(planeMesh);
+            initContrailPool();
+
+            // Setup HUD elements
+            const pContainer = document.getElementById('pitch-container');
+            pContainer.innerHTML = ''; // clear previous elements if resetting
+            for(let i = 40; i >= -40; i -= 10) {
+                if (i === 0) continue;
+                const line = document.createElement('div');
+                line.className = 'pitch-line';
+                line.setAttribute('data-val', i);
+                pContainer.appendChild(line);
+            }
+
+            // Controls
+            window.addEventListener('keydown', e => {
+                keys[e.code] = true;
+                if (!isGameStarted && loadReady && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); startFlight(); return; }
+                if (e.repeat) return;   // holding a toggle key must not flip it over and over
+                if (e.code === 'KeyM') toggleBigMap();
+                if (e.code === 'Digit3') config.thirdPerson = !config.thirdPerson;
+                if (e.code === 'KeyL') toggleGear();
+                if (e.code === 'KeyR') refuel();
+            });
+            window.addEventListener('keyup', e => { keys[e.code] = false; });
+            // If the window loses focus while a key is held the keyup never arrives -> the plane would keep rolling on its own
+            const releaseAllKeys = () => { for (const k in keys) keys[k] = false; };
+            window.addEventListener('blur', releaseAllKeys);
+            document.addEventListener('visibilitychange', releaseAllKeys);
+            window.addEventListener('resize', onWindowResize);
+
+            // Map Drag Logic
+            const bigMapContainer = document.getElementById('big-map-container');
+            bigMapContainer.addEventListener('mousedown', e => { mapViewState.isDragging = true; mapViewState.lastX = e.clientX; mapViewState.lastY = e.clientY; });
+            window.addEventListener('mousemove', e => {
+                if (!mapViewState.isDragging) return;
+                const dx = e.clientX - mapViewState.lastX;
+                const dy = e.clientY - mapViewState.lastY;
+                const n = Math.pow(2, mapViewState.zoom);
+                mapViewState.lon -= (dx / 256) * (360 / n);
+                mapViewState.lat += (dy / 256) * (360 / n) * Math.cos(mapViewState.lat * Math.PI / 180);
+                mapViewState.lastX = e.clientX; mapViewState.lastY = e.clientY;
+            });
+            window.addEventListener('mouseup', () => mapViewState.isDragging = false);
+
+            onWindowResize();
+            animate();
+            setInterval(update3DBuildings, 6000); // Check slightly more often
+            setInterval(() => { document.getElementById('fps-counter').innerText = `FPS: ${frames}`; frames = 0; }, 1000);
+            
+            update3DBuildings();
+            updateApTargets(); // Set initial autopilot slider numbers
+        }
+
+        function startFlight() {
+            if (isGameStarted || !loadReady) return;
+            showScreen(null);            // hides the menu, stops the backdrop, fades the music out
+            isGameStarted = true;
+            if(!clock) clock = new THREE.Clock();
+        }
+
+        // --- STREAMING_CHUNK: Setting up coordinate geometry and navigational aids ---
+
+        // Helper calculations for Autopilot Routing Bearings
+        function getBearing(lat1, lon1, lat2, lon2) {
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const lat1Rad = lat1 * Math.PI / 180;
+            const lat2Rad = lat2 * Math.PI / 180;
+            const y = Math.sin(dLon) * Math.cos(lat2Rad);
+            const x = Math.cos(lat1Rad) * Math.sin(lat2Rad) - Math.sin(lat1Rad) * Math.cos(lat2Rad) * Math.cos(dLon);
+            const brng = Math.atan2(y, x) * 180 / Math.PI;
+            return (brng + 360) % 360;
+        }
+
+        function latLonToTilePos(lat, lon, z) {
+            const n = Math.pow(2, z);
+            const x = (lon + 180) / 360 * n * TILE_SIZE;
+            const latRad = lat * Math.PI / 180;
+            const y = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n * TILE_SIZE;
+            return { x, y };
+        }
+
+        function changeLocation(id) {
+            const loc = AIRPORTS[id];
+            if (loc) { pendingDestLabel = AIRPORT_NAMES[id] || id; teleportPos(loc.lat, loc.lon, loc.heading, loc.alt + 20); }
+        }
+
+        function teleportToMapCenter() {
+            pendingDestLabel = `Map location (${mapViewState.lat.toFixed(2)}, ${mapViewState.lon.toFixed(2)})`;
+            teleportPos(mapViewState.lat, mapViewState.lon, 0, Math.max(5000, flight.alt));
+            toggleBigMap(false);
+        }
+
+        function teleportPos(lat, lon, heading, alt) {
+            flight.pos = { lat, lon };
+            flight.alt = alt;
+            flight.speed = (alt > 500) ? 220 : 0;
+            flight.throttle = (alt > 500) ? 75 : 0;
+            flight.vs = 0;
+            flight.rotation.set(0, -heading, 0);
+            flight.velocity = { pitch: 0, roll: 0, yaw: 0 };
+            flight.gearDown = true;
+            rollAngle = 0;
+
+            const gearInd = document.getElementById('gear-indicator');
+            gearInd.innerText = "GEAR DOWN";
+            gearInd.style.color = "#0af";
+            gearInd.style.borderColor = "rgba(255, 255, 255, 0.2)";
+
+            // Move the plane model right away so tile/building cleanup uses the NEW position
+            if (planeMesh) {
+                const wp = latLonToTilePos(lat, lon, ZOOM_3D);
+                planeMesh.position.set(wp.x, alt * 0.1, wp.y);
+            }
+
+            activeTiles.forEach((mesh) => { if (mesh instanceof THREE.Mesh) disposeTile(mesh); });
+            activeTiles.clear();
+            failedTiles.clear();
+            tilesDirty = true;
+            clearBuildings();
+
+            // Re-trigger Loading Screen
+            isGameStarted = false;
+            initialBuildingsLoaded = false;
+            startLoadingScreen(pendingDestLabel);
+            pendingDestLabel = null;
+
+            update3DBuildings();
+
+            // Refresh Weather data immediately on teleporting
+            if (weather.enabled) {
+                fetchRealTimeWeather();
+            }
+        }
+
+        // --- Smart Height Parser ---
+        function parseTrueHeight(tags) {
+            if (!tags) return 14; 
+            
+            if (tags.height) {
+                let hStr = tags.height.toLowerCase();
+                let h = parseFloat(hStr.replace(/[^0-9.]/g, ''));
+                if (!isNaN(h) && h > 0) {
+                    if (hStr.includes("'") || hStr.includes("ft")) return h * 0.3048; 
+                    return h; 
+                }
+            }
+            if (tags["building:levels"]) {
+                let lvls = parseFloat(tags["building:levels"]);
+                if (!isNaN(lvls) && lvls > 0) return lvls * 3.5; 
+            }
+            
+            if (tags.building === 'office' || tags.building === 'commercial' || tags.building === 'hotel') return 28;
+            if (tags.building === 'apartments') return 20;
+            if (tags.aeroway === 'terminal' || tags.building === 'stadium') return 30;
+            if (tags.building === 'house' || tags.building === 'residential' || tags.building === 'detached') return 7;
+            if (tags.building === 'warehouse' || tags.building === 'industrial') return 12;
+            
+            return 14; 
+        }
+
+        // --- Material Selection ---
+        function getBuildingMaterial(h, tags) {
+            if (h > 60) return mats.glass; // Shiny skyscrapers
+            if (!tags) return mats.default;
+            if (tags.building === 'residential' || tags.building === 'house') return mats.residential;
+            if (tags.building === 'stadium') return mats.stadium;
+            if (tags.aeroway === 'terminal' || tags.building === 'industrial') return mats.concrete;
+            return mats.default;
+        }
+
+        // ============================================================
+        //  TERRAIN HEIGHT LOOKUP (world units; 1 unit = 10 ft)
+        //  Every terrain tile keeps its smoothed height grid, so buildings and the plane can read the
+        //  ground height anywhere without raycasting.
+        // ============================================================
+        let tileElevVersion = 0;          // bumps whenever any tile's elevation arrives
+        function sampleTerrainUnits(wx, wz) {
+            const tx = Math.floor(wx / TILE_SIZE), ty = Math.floor(wz / TILE_SIZE);
+            const mesh = activeTiles.get(tx + ',' + ty);
+            if (!mesh || mesh === true) return null;
+            const ud = mesh.userData;
+            if (!ud.hgrid) return null;
+            const n = ud.n, w = n + 1, g = ud.hgrid;
+            const fx = (wx - tx * TILE_SIZE) / TILE_SIZE * n;
+            const fz = (wz - ty * TILE_SIZE) / TILE_SIZE * n;
+            const x0 = Math.max(0, Math.min(n - 1, Math.floor(fx)));
+            const z0 = Math.max(0, Math.min(n - 1, Math.floor(fz)));
+            const ax = Math.max(0, Math.min(1, fx - x0)), az = Math.max(0, Math.min(1, fz - z0));
+            const h00 = g[z0 * w + x0], h10 = g[z0 * w + x0 + 1], h01 = g[(z0 + 1) * w + x0], h11 = g[(z0 + 1) * w + x0 + 1];
+            return (h00 * (1 - ax) + h10 * ax) * (1 - az) + (h01 * (1 - ax) + h11 * ax) * az;
+        }
+
+        // ============================================================
+        //  BUILDING LOOK: palette + procedural window texture + shader that drapes the satellite map
+        // ============================================================
+        function hash01(str) {
+            let h = 2166136261;
+            for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+            return ((h >>> 0) % 100000) / 100000;
+        }
+        const PALETTE_HOUSE = [[0.90, 0.82, 0.72], [0.78, 0.55, 0.45], [0.93, 0.91, 0.85], [0.82, 0.76, 0.68]];
+        const PALETTE_INDUSTRIAL = [[0.80, 0.82, 0.84], [0.72, 0.74, 0.77], [0.86, 0.86, 0.84]];
+        const PALETTE_DEFAULT = [[0.88, 0.86, 0.82], [0.82, 0.80, 0.76], [0.92, 0.90, 0.86], [0.76, 0.75, 0.73]];
+        const CSS_COLOURS = { white: [0.95, 0.95, 0.95], grey: [0.6, 0.6, 0.6], gray: [0.6, 0.6, 0.6], red: [0.75, 0.3, 0.25], brown: [0.55, 0.4, 0.3],
+                              beige: [0.9, 0.85, 0.72], yellow: [0.9, 0.8, 0.4], cream: [0.95, 0.92, 0.8], black: [0.2, 0.2, 0.22], blue: [0.4, 0.55, 0.8], green: [0.45, 0.65, 0.45], orange: [0.85, 0.55, 0.3] };
+        function parseCssColour(str) {
+            if (!str) return null;
+            str = String(str).trim().toLowerCase();
+            if (CSS_COLOURS[str]) return CSS_COLOURS[str];
+            const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/.exec(str);
+            if (!m) return null;
+            let h = m[1]; if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+            return [parseInt(h.substr(0, 2), 16) / 255, parseInt(h.substr(2, 2), 16) / 255, parseInt(h.substr(4, 2), 16) / 255];
+        }
+        function buildingLook(tags, hMeters, key) {
+            const t = tags || {};
+            const r = hash01(key), jitter = 0.92 + hash01(key + 'j') * 0.16;
+            let base, glass = false;
+            if (hMeters > 60) { glass = true; base = [0.66, 0.76, 0.84]; }
+            else if (t.building === 'stadium') base = [0.82, 0.88, 0.94];
+            else if (t.building === 'residential' || t.building === 'house' || t.building === 'detached' || t.building === 'terrace') base = PALETTE_HOUSE[Math.floor(r * PALETTE_HOUSE.length)];
+            else if (t.aeroway === 'terminal' || t.building === 'industrial' || t.building === 'warehouse' || t.building === 'hangar') base = PALETTE_INDUSTRIAL[Math.floor(r * PALETTE_INDUSTRIAL.length)];
+            else base = PALETTE_DEFAULT[Math.floor(r * PALETTE_DEFAULT.length)];
+            const cc = parseCssColour(t['building:colour'] || t.colour);        // real wall colour from the map data, when mapped
+            if (cc && !glass) base = [base[0] * 0.4 + cc[0] * 0.6, base[1] * 0.4 + cc[1] * 0.6, base[2] * 0.4 + cc[2] * 0.6];
+            return { color: [Math.min(1, base[0] * jitter), Math.min(1, base[1] * jitter), Math.min(1, base[2] * jitter)], glass };
+        }
+
+        const BAY_W = 3.4, GLASS_BAY_W = 2.3, FLOOR_H = 3.5;   // window spacing in world units
+        let windowTexture = null;
+        function getWindowTexture() {
+            if (windowTexture) return windowTexture;
+            const c = document.createElement('canvas');
+            c.width = c.height = 256;
+            const g = c.getContext('2d');
+            g.fillStyle = '#ece9e2'; g.fillRect(0, 0, 256, 256);                    // facade
+            for (let by = 0; by < 4; by++) {
+                for (let bx = 0; bx < 4; bx++) {
+                    const x = bx * 64, y = by * 64;
+                    g.fillStyle = '#d3cfc6'; g.fillRect(x, y + 55, 64, 9);          // floor slab
+                    const shade = 38 + Math.floor(Math.random() * 60);               // each window reflects a bit differently
+                    const gr = g.createLinearGradient(0, y + 9, 0, y + 50);
+                    gr.addColorStop(0, `rgb(${shade + 38},${shade + 56},${shade + 80})`);
+                    gr.addColorStop(1, `rgb(${shade},${shade + 14},${shade + 32})`);
+                    g.fillStyle = gr; g.fillRect(x + 9, y + 9, 46, 41);
+                    g.fillStyle = '#dedad0'; g.fillRect(x + 31, y + 9, 2, 41);       // mullion
+                    g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(x + 11, y + 11, 18, 3);   // sky glint
+                }
+            }
+            windowTexture = new THREE.CanvasTexture(c);
+            windowTexture.wrapS = windowTexture.wrapT = THREE.RepeatWrapping;
+            windowTexture.anisotropy = (renderer && pcMode === 'fast') ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 1;
+            return windowTexture;
+        }
+        const placeholderMap = new THREE.DataTexture(new Uint8Array([168, 168, 164, 255]), 1, 1, THREE.RGBAFormat);
+        placeholderMap.needsUpdate = true;
+
+        // One material per terrain tile: it samples THAT tile's satellite texture (shared with the terrain mesh)
+        const buildingTileMats = new Map();   // "tx,ty" -> { mat, uniforms, refs }
+        function createBuildingMaterial(uniforms) {
+            const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+            m.onBeforeCompile = (shader) => {
+                shader.uniforms.satMap = uniforms.satMap;
+                shader.uniforms.winMap = uniforms.winMap;
+                shader.uniforms.mapMix = uniforms.mapMix;
+                shader.vertexShader = shader.vertexShader
+                    .replace('#include <common>', `#include <common>
+attribute vec2 uvSat;
+attribute vec2 uvWin;
+attribute vec2 aInfo;
+varying float vDist;
+varying vec2 vUvSat;
+varying vec2 vUvWin;
+varying vec2 vInfo;`)
+                    .replace('#include <begin_vertex>', `#include <begin_vertex>
+vUvSat = uvSat; vUvWin = uvWin; vInfo = aInfo;`)
+                    .replace('#include <project_vertex>', `#include <project_vertex>
+vDist = -mvPosition.z;`);
+                shader.fragmentShader = shader.fragmentShader
+                    .replace('#include <common>', `#include <common>
+uniform sampler2D satMap;
+uniform sampler2D winMap;
+uniform float mapMix;
+varying float vDist;
+varying vec2 vUvSat;
+varying vec2 vUvWin;
+varying vec2 vInfo;`)
+                    .replace('#include <color_fragment>', `
+vec3 baseCol = vec3(1.0);
+#ifdef USE_COLOR
+baseCol = vColor;
+#endif
+vec3 mapCol = texture2D(satMap, vUvSat).rgb;
+vec3 winCol = texture2D(winMap, vUvWin).rgb;
+winCol = mix(winCol, vec3(0.8), smoothstep(350.0, 1400.0, vDist));   // windows melt into a flat facade with distance
+// roofs show the real satellite pixels; walls get the same pixels stretched straight up (map stretching)
+vec3 roofCol = mix(baseCol, mapCol * 1.12, mapMix * 0.9);
+vec3 facade = mix(baseCol, mapCol * 1.05, mapMix * 0.42);
+vec3 wallCol = facade * mix(vec3(1.0), winCol * 1.25, 0.92);
+vec3 glassCol = mix(baseCol, vec3(0.40, 0.57, 0.72), 0.5) * (0.5 + 0.8 * winCol.g);
+wallCol = mix(wallCol, glassCol, vInfo.y);
+diffuseColor.rgb *= mix(roofCol, wallCol, vInfo.x);`);
+            };
+            return m;
+        }
+        function getBuildingTileMat(tx, ty) {
+            const key = tx + ',' + ty;
+            let e = buildingTileMats.get(key);
+            if (!e) {
+                const uniforms = { satMap: { value: placeholderMap }, winMap: { value: getWindowTexture() }, mapMix: { value: 0 } };
+                const terrain = activeTiles.get(key);
+                if (terrain && terrain !== true && terrain.material && terrain.material.map) {
+                    uniforms.satMap.value = terrain.material.map;
+                    uniforms.mapMix.value = (config.mapLayer === 'satellite') ? 1 : 0;
+                }
+                e = { mat: createBuildingMaterial(uniforms), uniforms, refs: 0 };
+                buildingTileMats.set(key, e);
+            }
+            return e;
+        }
+        function bindTileTexture(key, texture) {      // terrain tile finished loading -> buildings on it get its imagery
+            const e = buildingTileMats.get(key);
+            if (e) { e.uniforms.satMap.value = texture; e.uniforms.mapMix.value = (config.mapLayer === 'satellite') ? 1 : 0; }
+        }
+        function unbindTileTexture(key) {
+            const e = buildingTileMats.get(key);
+            if (e) { e.uniforms.satMap.value = placeholderMap; e.uniforms.mapMix.value = 0; }
+        }
+        function applyBuildingTextureMode() {
+            if (!buildingGroup) return;
+            buildingGroup.children.forEach(m => {
+                const ud = m.userData;
+                if (!ud || !ud.tileKey) return;
+                const e = buildingTileMats.get(ud.tileKey);
+                m.material = (config.buildingTextures && e) ? e.mat : mats.merged;
+            });
+        }
+
+        // ============================================================
+        //  BUILDING DATA SOURCES  (two independent routes, the working one is remembered)
+        //   1) Vector tiles: first the copies baked into this GitHub repo (data/buildings), otherwise OpenFreeMap live.
+        //   2) OpenStreetMap Overpass servers: staged rings, four mirrors, retries.
+        //  If one is blocked on your network the other is tried automatically.
+        // ============================================================
+        const OVERPASS_SERVERS = [
+            'https://overpass-api.de/api/interpreter',
+            'https://overpass.kumi.systems/api/interpreter',
+            'https://overpass.private.coffee/api/interpreter',
+            'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
+        ];
+        const VT_TILEJSON_URL = 'https://tiles.openfreemap.org/planet';
+        let preferredSource = 'vt';                 // 'vt' | 'osm'
+        let vtInfo = null;
+        const vtLoaded = new Set();                 // "x,y" of vector tiles already ingested
+        const fetchCtrls = new Set();               // every in-flight request, so a teleport can abort them all
+        let overpassServerIdx = 0, overpassCooldownUntil = 0;
+        let buildingFetchGen = 0, buildingRetryAt = 0, lastRingCount = 0;
+        let buildingStage = 'idle';            // idle | fetching | processing | ready | failed
+        let buildingStatusText = 'Waiting...';
+        let ring0Remaining = 0, ring0Total = 0;
+        let deferredBuildings = [], deferredVersion = -1;
+        const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+        const hostOf = (u) => u.replace(/^https?:\/\//, '').split('/')[0];
+
+        // fetch + read the body under ONE timeout, so a stalled download can never hang the loader
+        async function fetchBody(url, opts, timeoutMs, kind) {
+            const ctrl = new AbortController();
+            fetchCtrls.add(ctrl);
+            const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+            try {
+                const res = await fetch(url, Object.assign({}, opts, { signal: ctrl.signal }));
+                if (!res.ok) throw Object.assign(new Error('HTTP ' + res.status), { status: res.status });
+                return kind === 'buffer' ? await res.arrayBuffer() : await res.json();
+            } finally { clearTimeout(timer); fetchCtrls.delete(ctrl); }
+        }
+        async function runLimited(items, limit, fn) {
+            const out = new Array(items.length);
+            let next = 0;
+            const worker = async () => { for (;;) { const i = next++; if (i >= items.length) return; out[i] = await fn(items[i]); } };
+            await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+            return out;
+        }
+
+        // ------------------------------------------------------------
+        //  Mapbox Vector Tile decoder (just the "building" layer) - protobuf read by hand, no libraries
+        // ------------------------------------------------------------
+        function decodeBuildingTile(bytes, tileX, tileY, tileZ) {
+            const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            const td = new TextDecoder();
+            let pos = 0;
+            const varint = () => {
+                let result = 0, mul = 1, b;
+                do { b = bytes[pos++]; result += (b & 0x7f) * mul; mul *= 128; } while ((b & 0x80) && pos < bytes.length);
+                return result;
+            };
+            const skip = (wire) => {
+                if (wire === 0) varint();
+                else if (wire === 1) pos += 8;
+                else if (wire === 2) pos += varint();
+                else if (wire === 5) pos += 4;
+                else throw new Error('bad protobuf wire type ' + wire);
+            };
+            const out = [];
+
+            function parseValue(end) {
+                let v = null;
+                while (pos < end) {
+                    const tag = varint(), field = tag >> 3, wire = tag & 7;
+                    if (field === 1 && wire === 2) { const l = varint(); v = td.decode(bytes.subarray(pos, pos + l)); pos += l; }
+                    else if (field === 2 && wire === 5) { v = dv.getFloat32(pos, true); pos += 4; }
+                    else if (field === 3 && wire === 1) { v = dv.getFloat64(pos, true); pos += 8; }
+                    else if ((field === 4 || field === 5) && wire === 0) v = varint();
+                    else if (field === 6 && wire === 0) { const z = varint(); v = (z % 2 === 0) ? z / 2 : -(z + 1) / 2; }
+                    else if (field === 7 && wire === 0) v = varint() !== 0;
+                    else skip(wire);
+                }
+                return v;
+            }
+            const ringArea = (r) => { let a = 0; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) a += r[j] * r[i + 1] - r[i] * r[j + 1]; return a / 2; };
+
+            function parseFeature(start, end, keys, values, extent, index) {
+                pos = start;
+                let type = 0, geom = null;
+                const tags = [];
+                while (pos < end) {
+                    const tag = varint(), field = tag >> 3, wire = tag & 7;
+                    if (field === 1) varint();
+                    else if (field === 2) { if (wire === 2) { const l = varint(), e = pos + l; while (pos < e) tags.push(varint()); } else tags.push(varint()); }
+                    else if (field === 3) type = varint();
+                    else if (field === 4) { if (wire === 2) { const l = varint(), e = pos + l; geom = geom || []; while (pos < e) geom.push(varint()); } else (geom = geom || []).push(varint()); }
+                    else skip(wire);
+                }
+                if (type !== 3 || !geom) return;                       // polygons only
+                const props = {};
+                for (let i = 0; i + 1 < tags.length; i += 2) props[keys[tags[i]]] = values[tags[i + 1]];
+                if (props.hide_3d === true) return;                    // the outline of a building that is drawn as separate parts
+
+                // geometry commands -> rings (tile coordinates)
+                const rings = [];
+                let cur = null, x = 0, y = 0;
+                for (let i = 0; i < geom.length;) {
+                    const cmd = geom[i++], id = cmd & 7, count = Math.floor(cmd / 8);
+                    if (id === 1 || id === 2) {
+                        for (let k = 0; k < count; k++) {
+                            const dx = geom[i++], dy = geom[i++];
+                            x += (dx >>> 1) ^ -(dx & 1); y += (dy >>> 1) ^ -(dy & 1);
+                            if (id === 1) { cur = []; rings.push(cur); }
+                            cur.push(x, y);
+                        }
+                    }                                                  // id 7 = ClosePath: rings are closed implicitly
+                }
+                // outer rings and their holes (the first ring's winding defines "outer")
+                const polys = []; let curPoly = null, sign0 = 0;
+                for (const r of rings) {
+                    if (r.length < 6) continue;
+                    const a = ringArea(r);
+                    if (a === 0) continue;
+                    if (!sign0) sign0 = Math.sign(a);
+                    if (Math.sign(a) === sign0) { curPoly = { outer: r, holes: [] }; polys.push(curPoly); }
+                    else if (curPoly) curPoly.holes.push(r);
+                }
+                const scale = Math.pow(2, ZOOM_3D - tileZ) * TILE_SIZE / extent;
+                const toWorld = (r) => {
+                    const w = new Float64Array(r.length);
+                    for (let i = 0; i < r.length; i += 2) { w[i] = (tileX * extent + r[i]) * scale; w[i + 1] = (tileY * extent + r[i + 1]) * scale; }
+                    return w;
+                };
+                const h = Number(props.render_height), mh = Number(props.render_min_height) || 0;
+                polys.forEach((poly, pi) => {
+                    const world = [{ role: 'outer', pts: toWorld(poly.outer) }];
+                    poly.holes.forEach(hr => world.push({ role: 'inner', pts: toWorld(hr) }));
+                    out.push({
+                        type: 'way', _key: `v${tileZ}/${tileX}/${tileY}#${index}.${pi}`,
+                        tags: { height: h > 0 ? String(h) : undefined, colour: typeof props.colour === 'string' ? props.colour : undefined },
+                        _minH: mh, _world: world
+                    });
+                });
+            }
+
+            function parseLayer(end) {
+                let name = '', extent = 4096;
+                const keys = [], values = [], feats = [];
+                while (pos < end) {
+                    const tag = varint(), field = tag >> 3, wire = tag & 7;
+                    if (field === 1 && wire === 2) { const l = varint(); name = td.decode(bytes.subarray(pos, pos + l)); pos += l; }
+                    else if (field === 2 && wire === 2) { const l = varint(); feats.push([pos, pos + l]); pos += l; }
+                    else if (field === 3 && wire === 2) { const l = varint(); keys.push(td.decode(bytes.subarray(pos, pos + l))); pos += l; }
+                    else if (field === 4 && wire === 2) { const l = varint(), e = pos + l; values.push(parseValue(e)); pos = e; }
+                    else if (field === 5 && wire === 0) extent = varint();
+                    else skip(wire);
+                }
+                if (name !== 'building') return;
+                feats.forEach(([a, b], i) => parseFeature(a, b, keys, values, extent, i));
+            }
+
+            while (pos < bytes.length) {
+                const tag = varint(), field = tag >> 3, wire = tag & 7;
+                if (field === 3 && wire === 2) { const l = varint(), end = pos + l; parseLayer(end); pos = end; }
+                else skip(wire);
+            }
+            if (pos > bytes.length) throw new Error('truncated or corrupt vector tile');   // so callers can fall back to another copy
+            return out;
+        }
+
+        // ------------------------------------------------------------
+        //  Tiles baked into THIS repository (data/buildings/14/x/y.pbf, made by tools/bake-buildings.mjs or the
+        //  "Bake building tiles" GitHub Action). They are served by GitHub Pages next to the page itself, so there is no
+        //  third-party server, no CORS and no rate limit. index.json lists what exists; anything not baked is
+        //  downloaded live instead.
+        // ------------------------------------------------------------
+        const VT_Z = 14;
+        const GH_BASE = 'data/buildings';                // relative to the page: works on user.github.io/repo/ too
+        let ghIndexPromise = null;
+        let tileSourceLabel = 'GitHub';
+        function ghUrl(path) {
+            try { return new URL(path, (typeof document !== 'undefined' && document.baseURI) || (typeof location !== 'undefined' ? location.href : undefined)).href; }
+            catch (e) { return path; }
+        }
+        function ghLoadIndex() {
+            if (!ghIndexPromise) {
+                ghIndexPromise = fetchBody(ghUrl(GH_BASE + '/index.json'), {}, 6000, 'json').then(j => {
+                    if (!j || j.z !== VT_Z || !Array.isArray(j.tiles)) return null;
+                    return { files: new Set(j.tiles), empty: new Set(j.empty || []) };
+                }).catch(() => null);                    // no index (file://, not baked yet): live sources only
+            }
+            return ghIndexPromise;
+        }
+        async function vtGetInfo() {
+            if (vtInfo) return vtInfo;
+            const j = await fetchBody(VT_TILEJSON_URL, {}, 8000, 'json');
+            const tpl = j && j.tiles && j.tiles[0];
+            if (!tpl) throw new Error('TileJSON has no tile url');
+            if (j.maxzoom && j.maxzoom < VT_Z) throw new Error('tiles do not reach zoom ' + VT_Z);
+            vtInfo = { template: tpl, z: VT_Z };
+            return vtInfo;
+        }
+        async function readTileBytes(url) {
+            const buf = await fetchBody(url, {}, 20000, 'buffer');
+            let bytes = new Uint8Array(buf);
+            if (bytes.length > 2 && bytes[0] === 0x1f && bytes[1] === 0x8b && typeof DecompressionStream !== 'undefined') {   // baked files are gzipped
+                const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+                bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+            }
+            return bytes;
+        }
+        async function vtFetchTile(x, y) {
+            const n = Math.pow(2, VT_Z);
+            const wx = ((x % n) + n) % n;
+            const key = wx + '/' + y;
+            const gh = await ghLoadIndex();
+            if (gh && gh.empty.has(key)) { tileSourceLabel = 'GitHub'; return []; }       // baked as "no buildings here"
+            if (gh && gh.files.has(key)) {
+                try {
+                    const bytes = await readTileBytes(ghUrl(`${GH_BASE}/${VT_Z}/${key}.pbf`));
+                    const list = decodeBuildingTile(bytes, x, y, VT_Z);
+                    tileSourceLabel = 'GitHub';
+                    return list;
+                } catch (e) { console.warn('Baked tile failed, trying the live server:', key, e && e.message); }
+            }
+            const info = await vtGetInfo();
+            const url = info.template.replace('{z}', VT_Z).replace('{x}', wx).replace('{y}', y);
+            const list = decodeBuildingTile(await readTileBytes(url), x, y, VT_Z);
+            tileSourceLabel = 'OpenFreeMap';
+            return list;
+        }
+
+        // ------------------------------------------------------------
+        //  Queueing (shared by both sources). Priority = distance, with buildings BEHIND the plane pushed back.
+        // ------------------------------------------------------------
+        function ingestContext(center) {
+            const cw = latLonToTilePos(center.lat, center.lon, ZOOM_3D);
+            const h = -flight.rotation.y;
+            return { cwx: cw.x, cwz: cw.y, dirE: Math.sin(h), dirN: Math.cos(h), now: performance.now() };
+        }
+        function queueBuilding(b, ringIndex, ic) {
+            const dx = b._cx - ic.cwx, dz = b._cz - ic.cwz;
+            let d = Math.max(1, Math.sqrt(dx * dx + dz * dz));
+            if (dx * ic.dirE - dz * ic.dirN < 0) d *= 1.8;      // world z grows southwards, so "north" = -dz
+            b._distance = d; b._ring = ringIndex; b._queuedAt = ic.now;
+            loadedBuildings.add(b._key);
+            buildingQueue.push(b);
+        }
+        function finishIngest(ringIndex, added) {
+            if (ringIndex === 0) { ring0Remaining += added; ring0Total += added; }
+            buildingQueue.sort((a, b) => b._distance - a._distance);   // nearest at the END (pop() is O(1))
+            return added;
+        }
+        function ingestBuildings(data, ringIndex, center) {          // Overpass JSON
+            const ic = ingestContext(center);
+            let added = 0;
+            for (const b of data.elements) {
+                if (b.type !== 'way' && b.type !== 'relation') continue;
+                b._key = b.type[0] + b.id;                            // ways and relations have separate id spaces
+                if (loadedBuildings.has(b._key)) continue;
+                let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180, has = false;
+                const scan = (geom) => { for (const pt of geom) { if (pt.lat < minLat) minLat = pt.lat; if (pt.lat > maxLat) maxLat = pt.lat; if (pt.lon < minLon) minLon = pt.lon; if (pt.lon > maxLon) maxLon = pt.lon; has = true; } };
+                if (b.type === 'way' && b.geometry) scan(b.geometry);
+                else if (b.type === 'relation' && b.members) b.members.forEach(m => { if (m.geometry) scan(m.geometry); });
+                if (!has) continue;
+                const c = latLonToTilePos((minLat + maxLat) / 2, (minLon + maxLon) / 2, ZOOM_3D);
+                b._cx = c.x; b._cz = c.y;
+                queueBuilding(b, ringIndex, ic);
+                added++;
+            }
+            return finishIngest(ringIndex, added);
+        }
+        function ingestWorldBuildings(list, ringIndex, center) {     // vector-tile buildings (already in world coordinates)
+            const ic = ingestContext(center);
+            let added = 0;
+            for (const b of list) {
+                if (loadedBuildings.has(b._key)) continue;
+                let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+                for (const r of b._world) for (let i = 0; i < r.pts.length; i += 2) {
+                    const x = r.pts[i], z = r.pts[i + 1];
+                    if (x < minX) minX = x; if (x > maxX) maxX = x; if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+                }
+                b._cx = (minX + maxX) / 2; b._cz = (minZ + maxZ) / 2;
+                queueBuilding(b, ringIndex, ic);
+                added++;
+            }
+            return finishIngest(ringIndex, added);
+        }
+
+        // ------------------------------------------------------------
+        //  Source 1: vector tiles
+        // ------------------------------------------------------------
+        async function fetchVectorBuildings(center, fresh, gen) {
+            buildingStatusText = 'Loading building tiles...';
+            const n = Math.pow(2, VT_Z);
+            const fx = (center.lon + 180) / 360 * n;
+            const latRad = center.lat * Math.PI / 180;
+            const fy = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n;
+            const cx = Math.floor(fx), cy = Math.floor(fy);
+            const sx = (fx - cx) < 0.5 ? -1 : 1, sy = (fy - cy) < 0.5 ? -1 : 1;     // which neighbour is nearest
+            const ring0 = [[cx, cy], [cx + sx, cy], [cx, cy + sy], [cx + sx, cy + sy]];   // the 2x2 block around you
+            const bx = Math.min(cx, cx + sx) - 1, by = Math.min(cy, cy + sy) - 1;
+            const ring1 = [];
+            for (let dx = 0; dx < 4; dx++) for (let dy = 0; dy < 4; dy++) { const t = [bx + dx, by + dy]; if (!ring0.some(r => r[0] === t[0] && r[1] === t[1])) ring1.push(t); }
+            const rings = fresh ? [ring0, ring1] : [ring0.concat(ring1)];
+
+            let attempted = 0, succeeded = 0;
+            for (let r = 0; r < rings.length; r++) {
+                const todo = rings[r].filter(([x, y]) => y >= 0 && y < n && !vtLoaded.has(x + ',' + y));
+                let ringOk = 0;
+                if (todo.length > 0) {
+                    attempted += todo.length;
+                    let done = 0;
+                    const results = await runLimited(todo, 4, async ([x, y]) => {
+                        try {
+                            const list = await vtFetchTile(x, y);
+                            if (gen !== buildingFetchGen) return null;
+                            vtLoaded.add(x + ',' + y);
+                            buildingStatusText = `Loaded map tile ${++done}/${todo.length}`;
+                            return list;
+                        } catch (e) { console.warn('Vector tile failed', x, y, e && e.message); return null; }
+                    });
+                    if (gen !== buildingFetchGen) return false;
+                    let added = 0;
+                    results.forEach(list => { if (list) { ringOk++; added += ingestWorldBuildings(list, fresh ? r : 9, center); } });
+                    succeeded += ringOk;
+                    lastRingCount = added;
+                }
+                if (fresh && r === 0) {
+                    if (todo.length > 0 && ringOk === 0) return false;       // nothing came through: let the other source try
+                    initialBuildingsLoaded = true;
+                    buildingStage = ring0Remaining > 0 ? 'processing' : 'ready';
+                }
+            }
+            return attempted === 0 || succeeded > 0;
+        }
+
+        // ------------------------------------------------------------
+        //  Source 2: Overpass (staged rings, mirrors, retries)
+        // ------------------------------------------------------------
+        function overpassQuery(radius, lat, lon) {
+            const a = `(around:${radius},${lat},${lon})`;
+            return `[out:json][timeout:40];(way["building"]${a};relation["building"]${a};way["aeroway"="terminal"]${a};relation["aeroway"="terminal"]${a};);out geom qt;`;
+        }
+
+        async function overpassRequest(query, timeoutMs, gen) {
+            for (let attempt = 0; attempt < OVERPASS_SERVERS.length * 2; attempt++) {
+                if (gen !== buildingFetchGen) return null;
+                const cool = overpassCooldownUntil - Date.now();
+                if (cool > 0) {
+                    buildingStatusText = `Server busy - waiting ${Math.ceil(cool / 1000)}s...`;
+                    await sleep(Math.min(cool, 6000));
+                    if (gen !== buildingFetchGen) return null;
+                }
+                const idx = (overpassServerIdx + attempt) % OVERPASS_SERVERS.length;
+                const server = OVERPASS_SERVERS[idx];
+                try {
+                    buildingStatusText = `Downloading from ${hostOf(server)}...`;
+                    const data = await fetchBody(server, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+                        body: 'data=' + encodeURIComponent(query)
+                    }, timeoutMs, 'json');
+                    if (!data || !Array.isArray(data.elements)) throw new Error('bad response');
+                    if (data.elements.length === 0 && data.remark) throw new Error('server: ' + data.remark);
+                    overpassServerIdx = idx;
+                    return data;
+                } catch (e) {
+                    if (gen !== buildingFetchGen) return null;
+                    if (e && e.status === 429) overpassCooldownUntil = Date.now() + 8000;
+                    const why = (e && e.name === 'AbortError') ? 'timed out' : ((e && e.message) || 'error');
+                    console.warn('Overpass failed on', server, why);
+                    buildingStatusText = `${hostOf(server)} ${why} - trying another server...`;
+                    await sleep(450);
+                }
+            }
+            return null;
+        }
+
+        async function fetchOverpassBuildings(center, fresh, gen) {
+            const full = Math.min(config.renderRange * 1200, lastRingCount > 9000 ? 2400 : 3200);
+            const radii = fresh ? Array.from(new Set([Math.min(900, full), Math.min(2000, full), full])) : [full];
+            let gotAny = false;
+            for (let i = 0; i < radii.length; i++) {
+                const data = await overpassRequest(overpassQuery(radii[i], center.lat, center.lon), i === 0 ? 45000 : 80000, gen);
+                if (gen !== buildingFetchGen) return false;
+                if (!data) break;
+                gotAny = true;
+                lastRingCount = data.elements.length;
+                const added = ingestBuildings(data, fresh ? i : 9, center);
+                if (fresh && i === 0) {
+                    initialBuildingsLoaded = true;
+                    buildingStage = ring0Remaining > 0 ? 'processing' : 'ready';
+                }
+                buildingStatusText = `${added} new buildings (ring ${i + 1}/${radii.length})`;
+                if (data.elements.length > 15000) break;    // very dense city: that is plenty
+            }
+            return gotAny;
+        }
+
+        async function update3DBuildings() {
+            if (flight.alt > 20000) {
+                // nothing to build up there (e.g. the Everest start): don't leave the loading screen waiting for buildings
+                if (!initialBuildingsLoaded) { initialBuildingsLoaded = true; buildingStage = 'ready'; buildingStatusText = 'Too high for city detail'; }
+                return;
+            }
+            if (isFetchingBuildings) return;
+            if (Date.now() < buildingRetryAt) return;
+
+            const fetchThreshold = config.renderRange * 0.005;
+            const dist = Math.sqrt(Math.pow(flight.pos.lat - lastBuildingFetchPos.lat, 2) + Math.pow(flight.pos.lon - lastBuildingFetchPos.lon, 2));
+            if (dist < fetchThreshold && loadedBuildings.size > 0) return;
+
+            isFetchingBuildings = true;
+            const gen = buildingFetchGen;
+            const center = { lat: flight.pos.lat, lon: flight.pos.lon };
+            lastBuildingFetchPos = { ...center };
+            const fresh = loadedBuildings.size === 0;
+            if (fresh) { buildingStage = 'fetching'; buildingStatusText = 'Contacting building servers...'; }
+
+            const order = preferredSource === 'vt' ? ['vt', 'osm'] : ['osm', 'vt'];
+            let ok = false;
+            for (const src of order) {
+                try { ok = (src === 'vt') ? await fetchVectorBuildings(center, fresh, gen) : await fetchOverpassBuildings(center, fresh, gen); }
+                catch (e) { console.warn('Building source failed:', src, e && e.message); ok = false; }
+                if (gen !== buildingFetchGen) return;       // we teleported meanwhile: a newer run owns the state now
+                if (ok) { preferredSource = src; break; }
+                buildingStatusText = (src === 'vt') ? 'Building tiles unreachable - trying OpenStreetMap servers...' : 'OpenStreetMap servers unreachable - trying OpenFreeMap...';
+            }
+
+            if (!ok) {
+                if (fresh) {
+                    initialBuildingsLoaded = true;           // never block the flight on dead servers
+                    buildingStage = 'failed';
+                    buildingStatusText = 'Building data unavailable - retrying in the background';
+                }
+                buildingRetryAt = Date.now() + 12000;
+                lastBuildingFetchPos = { lat: 0, lon: 0 };   // force a fresh attempt after the pause
+            }
+            isFetchingBuildings = false;
+        }
+
+        // ============================================================
+        //  GEOMETRY HELPERS
+        // ============================================================
+        // lat/lon ring -> world (tile-space) x,z pairs. Float64 on purpose: world coords are ~1e7 (Float32 resolves 1-2 units only)
+        function ringToWorld(geom) {
+            const out = new Float64Array(geom.length * 2);
+            for (let i = 0; i < geom.length; i++) {
+                const pos = latLonToTilePos(geom[i].lat, geom[i].lon, ZOOM_3D);
+                out[i * 2] = pos.x;
+                out[i * 2 + 1] = pos.y;
+            }
+            return out;
+        }
+
+        function ringToPath(pts, cx, cy, isHole = false) {
+            if (!pts || pts.length < 6) return null;   // fewer than 3 points
+            const path = isHole ? new THREE.Path() : new THREE.Shape();
+            for (let i = 0; i < pts.length; i += 2) {
+                const sx = pts[i] - cx;
+                const sy = -(pts[i + 1] - cy);
+                if (i === 0) path.moveTo(sx, sy);
+                else path.lineTo(sx, sy);
+            }
+            return path;
+        }
+
+        // Even-odd point-in-polygon test (poly = flat x,z pairs)
+        function pointInPoly(px, pz, poly) {
+            let inside = false;
+            for (let i = 0, j = poly.length - 2; i < poly.length; j = i, i += 2) {
+                const xi = poly[i], zi = poly[i + 1], xj = poly[j], zj = poly[j + 1];
+                if (((zi > pz) !== (zj > pz)) && (px < (xj - xi) * (pz - zi) / (zj - zi) + xi)) inside = !inside;
+            }
+            return inside;
+        }
+
+        // --- Collision index: buildings registered in a coarse grid so the plane only tests what is right below it ---
+        function indexBuilding(rec) {
+            const ix0 = Math.floor(rec.minX / INDEX_CELL), ix1 = Math.floor(rec.maxX / INDEX_CELL);
+            const iz0 = Math.floor(rec.minZ / INDEX_CELL), iz1 = Math.floor(rec.maxZ / INDEX_CELL);
+            rec.cells = [];
+            if ((ix1 - ix0 + 1) * (iz1 - iz0 + 1) > 900) return;   // absurdly large footprint, skip
+            for (let ix = ix0; ix <= ix1; ix++) {
+                for (let iz = iz0; iz <= iz1; iz++) {
+                    const k = ix + ',' + iz;
+                    let set = buildingIndex.get(k);
+                    if (!set) { set = new Set(); buildingIndex.set(k, set); }
+                    set.add(rec);
+                    rec.cells.push(k);
+                }
+            }
+        }
+        function unindexBuilding(rec) {
+            if (!rec.cells) return;
+            for (const k of rec.cells) {
+                const set = buildingIndex.get(k);
+                if (set) { set.delete(rec); if (set.size === 0) buildingIndex.delete(k); }
+            }
+            rec.cells = null;
+        }
+
+        // ============================================================
+        //  FAST BUILDING GEOMETRY
+        //  Walls are written straight from the footprint (no generic extruder, no UVs, no bottom face) and only the roof
+        //  needs triangulating - convex roofs (most buildings) use a simple fan, only odd shapes go through earcut.
+        // ============================================================
+        function ringSignedArea(p) {
+            let a = 0;
+            for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) a += p[j] * p[i + 1] - p[i] * p[j + 1];
+            return a / 2;
+        }
+        function openRing(pts) {          // drop the repeated closing point and consecutive duplicates
+            const n = pts.length / 2;
+            const out = [];
+            for (let i = 0; i < n; i++) {
+                const x = pts[i * 2], z = pts[i * 2 + 1];
+                const k = out.length;
+                if (k >= 2 && Math.abs(out[k - 2] - x) < 1e-6 && Math.abs(out[k - 1] - z) < 1e-6) continue;
+                out.push(x, z);
+            }
+            while (out.length >= 4 && Math.abs(out[0] - out[out.length - 2]) < 1e-6 && Math.abs(out[1] - out[out.length - 1]) < 1e-6) { out.pop(); out.pop(); }
+            return Float64Array.from(out);
+        }
+        // Douglas-Peucker on a closed ring
+        function simplifyRing(pts, tol) {
+            const n = pts.length / 2;
+            if (tol <= 0 || n <= 4) return pts;
+            let far = 1, best = -1;
+            for (let i = 1; i < n; i++) { const dx = pts[i * 2] - pts[0], dz = pts[i * 2 + 1] - pts[1]; const d = dx * dx + dz * dz; if (d > best) { best = d; far = i; } }
+            const keep = new Uint8Array(n); keep[0] = 1; keep[far] = 1;
+            const stack = [[0, far], [far, n]];              // the second range wraps round to point 0
+            const tol2 = tol * tol;
+            while (stack.length) {
+                const [a, b] = stack.pop();
+                if (b - a < 2) continue;
+                const ax = pts[a * 2], az = pts[a * 2 + 1], bi = b % n, dx = pts[bi * 2] - ax, dz = pts[bi * 2 + 1] - az, len2 = dx * dx + dz * dz;
+                let md = -1, mi = -1;
+                for (let i = a + 1; i < b; i++) {
+                    const px = pts[i * 2] - ax, pz = pts[i * 2 + 1] - az;
+                    let d2;
+                    if (len2 === 0) d2 = px * px + pz * pz;
+                    else { const t = Math.max(0, Math.min(1, (px * dx + pz * dz) / len2)); const qx = px - t * dx, qz = pz - t * dz; d2 = qx * qx + qz * qz; }
+                    if (d2 > md) { md = d2; mi = i; }
+                }
+                if (md > tol2) { keep[mi] = 1; stack.push([a, mi], [mi, b]); }
+            }
+            let cnt = 0; for (let i = 0; i < n; i++) cnt += keep[i];
+            if (cnt < 3) return null;
+            const out = new Float64Array(cnt * 2);
+            for (let i = 0, k = 0; i < n; i++) if (keep[i]) { out[k++] = pts[i * 2]; out[k++] = pts[i * 2 + 1]; }
+            return out;
+        }
+        function ringIsConvex(p) {
+            const n = p.length / 2;
+            let sign = 0;
+            for (let i = 0; i < n; i++) {
+                const a = i, b = (i + 1) % n, c = (i + 2) % n;
+                const cross = (p[b * 2] - p[a * 2]) * (p[c * 2 + 1] - p[b * 2 + 1]) - (p[b * 2 + 1] - p[a * 2 + 1]) * (p[c * 2] - p[b * 2]);
+                if (Math.abs(cross) < 1e-9) continue;
+                const sg = cross > 0 ? 1 : -1;
+                if (sign === 0) sign = sg; else if (sg !== sign) return false;
+            }
+            return true;
+        }
+        // footprint -> tile-local ring (relative to the building centre), wound so that wall normals face OUTWARDS
+        function toLocalRing(pts, cx, cz, outer) {
+            const out = new Float64Array(pts.length);
+            for (let i = 0; i < pts.length; i += 2) { out[i] = pts[i] - cx; out[i + 1] = pts[i + 1] - cz; }
+            const a = ringSignedArea(out);
+            if ((outer && a > 0) || (!outer && a < 0)) {                 // outer ring must be negative, hole ring positive
+                for (let i = 0, j = out.length - 2; i < j; i += 2, j -= 2) {
+                    const x = out[i], z = out[i + 1]; out[i] = out[j]; out[i + 1] = out[j + 1]; out[j] = x; out[j + 1] = z;
+                }
+            }
+            return out;
+        }
+        // Returns triangles (9 floats each) for walls + roof: { pos, nrm } with y from 0 (ground) to `depth` (roof)
+        function buildPrism(outerPts, holePts, cx, cz, depth) {
+            if (!outerPts || outerPts.length < 6) return null;
+            const rings = [toLocalRing(outerPts, cx, cz, true)];
+            for (const h of holePts) if (h.length >= 6) rings.push(toLocalRing(h, cx, cz, false));
+
+            // ---- roof triangles as index triples into the concatenated ring points
+            const total = rings.reduce((n, r) => n + r.length / 2, 0);
+            const flat = new Float64Array(total * 2);
+            let o = 0; for (const r of rings) { flat.set(r, o); o += r.length; }
+            let faces = [];
+            if (rings.length === 1 && ringIsConvex(rings[0])) {
+                for (let i = 1; i < total - 1; i++) faces.push([0, i, i + 1]);
+            } else {
+                const contour = []; for (let i = 0; i < rings[0].length; i += 2) contour.push(new THREE.Vector2(rings[0][i], rings[0][i + 1]));
+                const holesV = rings.slice(1).map(r => { const a = []; for (let i = 0; i < r.length; i += 2) a.push(new THREE.Vector2(r[i], r[i + 1])); return a; });
+                try { faces = THREE.ShapeUtils.triangulateShape(contour, holesV); } catch (e) { faces = []; }
+                if (!faces || faces.length === 0) { faces = []; for (let i = 1; i < rings[0].length / 2 - 1; i++) faces.push([0, i, i + 1]); }
+            }
+
+            let wallTris = 0; for (const r of rings) wallTris += (r.length / 2) * 2;
+            const pos = new Float32Array((wallTris + faces.length) * 9), nrm = new Float32Array(pos.length);
+            let k = 0;
+            const put = (x, y, z, nx, ny, nz) => { pos[k] = x; pos[k + 1] = y; pos[k + 2] = z; nrm[k] = nx; nrm[k + 1] = ny; nrm[k + 2] = nz; k += 3; };
+
+            for (const r of rings) {
+                const n = r.length / 2;
+                for (let i = 0; i < n; i++) {
+                    const j = (i + 1) % n;
+                    const x0 = r[i * 2], z0 = r[i * 2 + 1], x1 = r[j * 2], z1 = r[j * 2 + 1];
+                    const dx = x1 - x0, dz = z1 - z0, len = Math.sqrt(dx * dx + dz * dz) || 1;
+                    const nx = -dz / len, nz = dx / len;                      // geometric normal of (b0, b1, t1)
+                    put(x0, 0, z0, nx, 0, nz); put(x1, 0, z1, nx, 0, nz); put(x1, depth, z1, nx, 0, nz);
+                    put(x0, 0, z0, nx, 0, nz); put(x1, depth, z1, nx, 0, nz); put(x0, depth, z0, nx, 0, nz);
+                }
+            }
+            for (const f of faces) {
+                let a = f[0], b = f[1], c = f[2];
+                const ax = flat[a * 2], az = flat[a * 2 + 1];
+                const cy = (flat[b * 2 + 1] - az) * (flat[c * 2] - ax) - (flat[b * 2] - ax) * (flat[c * 2 + 1] - az);
+                if (cy < 0) { const t = b; b = c; c = t; }                    // make the roof face UP whatever order earcut used
+                put(flat[a * 2], depth, flat[a * 2 + 1], 0, 1, 0);
+                put(flat[b * 2], depth, flat[b * 2 + 1], 0, 1, 0);
+                put(flat[c * 2], depth, flat[c * 2 + 1], 0, 1, 0);
+            }
+            return { pos, nrm };
+        }
+
+        // ============================================================
+        //  LEVEL OF DETAIL
+        //   0  close      full footprint, courtyards, every building
+        //   1  middle     simplified outlines, tiny sheds dropped
+        //   2  far        chunky outlines (<=10 corners), small low buildings dropped
+        //  Detail is chosen per terrain tile from its distance to the plane. When you fly toward a tile that was built
+        //  coarsely it is rebuilt at full detail (updateBuildingLod).
+        // ============================================================
+        const LOD_NEAR = 1.2, LOD_FAR = 2.6;          // distance to the tile edge, in tiles
+        const LOD_TOL = [0.45, 2.4, 6.0];             // outline simplification tolerance (world units)
+        const LOD_MIN_AREA = [0, 45, 260];            // footprints smaller than this (world units^2) are skipped
+        const tileSources = new Map();                // "tx,ty" -> { lod, list: [buildings already built here] }
+        function lodForTile(tx, ty, p) {
+            const x0 = tx * TILE_SIZE, z0 = ty * TILE_SIZE;
+            const dx = Math.max(x0 - p.x, 0, p.x - (x0 + TILE_SIZE)), dz = Math.max(z0 - p.z, 0, p.z - (z0 + TILE_SIZE));
+            const t = Math.sqrt(dx * dx + dz * dz) / TILE_SIZE;
+            return t < LOD_NEAR ? 0 : (t < LOD_FAR ? 1 : 2);
+        }
+
+        // ============================================================
+        //  BUILD QUEUE -> MERGED MESHES
+        // ============================================================
+        function collectRings(b) {
+            if (b._world) return b._world;                // vector-tile buildings arrive in world coordinates already
+            const rings = [];
+            if (b.type === "way" && b.geometry) {
+                rings.push({ role: "outer", pts: ringToWorld(b.geometry) });
+            } else if (b.type === "relation" && b.members) {
+                b.members.forEach(m => {
+                    if (m.geometry && (m.role === "outer" || m.role === "inner")) rings.push({ role: m.role, pts: ringToWorld(m.geometry) });
+                });
+            }
+            return rings;
+        }
+        function finishBuilding(b) { if (b._ring === 0) ring0Remaining--; }
+
+        function processBuildingQueue(batchSize) {
+            // Buildings that were waiting for their terrain tile return as soon as new elevation data has arrived
+            if (deferredBuildings.length > 0 && tileElevVersion !== deferredVersion) {
+                deferredVersion = tileElevVersion;
+                for (let i = 0; i < deferredBuildings.length; i++) buildingQueue.push(deferredBuildings[i]);
+                deferredBuildings = [];
+            }
+            if (buildingQueue.length === 0) {
+                if (pendingBuildings.length > 0) flushPendingBuildings();
+                return;
+            }
+
+            let processed = 0;
+            const startTime = performance.now();
+            const allowedTime = isGameStarted ? bldgTimeLimit : 100; // give way more time during the loading screen
+            const plane = getPlaneWorldPos();
+
+            while (buildingQueue.length > 0 && processed < batchSize) {
+                if (performance.now() - startTime > allowedTime) break;
+
+                const b = buildingQueue.pop();   // nearest building (queue is sorted farthest-first)
+                const rings = collectRings(b);
+                if (rings.length === 0) { processed++; finishBuilding(b); continue; }
+
+                let sumX = 0, sumY = 0, ptCount = 0;
+                rings.forEach(r => { for (let i = 0; i < r.pts.length; i += 2) { sumX += r.pts[i]; sumY += r.pts[i + 1]; ptCount++; } });
+                const cx = sumX / ptCount, cy = sumY / ptCount;
+                const tx = Math.floor(cx / TILE_SIZE), ty = Math.floor(cy / TILE_SIZE);
+                const tileKey = tx + ',' + ty;
+
+                // --- ground under the footprint (smoothed terrain height grid) ---
+                const centreG = sampleTerrainUnits(cx, cy);
+                if (centreG === null && activeTiles.has(tileKey) && (performance.now() - b._queuedAt) < 15000) {
+                    deferredBuildings.push(b);   // its terrain tile is still downloading: try again when it arrives
+                    continue;
+                }
+
+                // --- remember it for this tile (so the tile can be rebuilt in more detail later) ---
+                let src = tileSources.get(tileKey);
+                if (!src) { src = { lod: -1, list: [] }; tileSources.set(tileKey, src); }
+                if (!b._counted) { b._counted = true; src.list.push(b); }
+                const lod = lodForTile(tx, ty, plane);
+                if (lod > src.lod) src.lod = lod;
+
+                const heightMeters = parseTrueHeight(b.tags);
+                const minH = Math.min(b._minH || 0, heightMeters - 1);
+                processed++;
+
+                let gMin, gMax;
+                if (centreG === null) {
+                    gMin = gMax = flight.groundHeight * 0.1;   // no terrain data at all: fall back to the plane's ground height
+                } else {
+                    gMin = gMax = centreG;
+                    rings.forEach(r => {
+                        if (r.role !== "outer") return;
+                        const stride = Math.max(2, Math.floor(r.pts.length / 24)) & ~1;   // <= ~12 samples, always an even step
+                        for (let i = 0; i < r.pts.length; i += stride) {
+                            const g = sampleTerrainUnits(r.pts[i], r.pts[i + 1]);
+                            if (g !== null) { if (g < gMin) gMin = g; if (g > gMax) gMax = g; }
+                        }
+                    });
+                }
+                const baseY = gMin - 0.4 + minH;                                       // sink slightly so slopes never show a gap
+                const extrudeDepth = (heightMeters - minH) + (gMax - gMin) + 0.4;       // the roof stays flat, the uphill wall is shorter
+
+                const look = buildingLook(b.tags, heightMeters, b._key);
+                const inners = lod === 0 ? rings.filter(r => r.role === "inner").map(r => openRing(r.pts)) : [];
+
+                for (const out of rings) {
+                    if (out.role !== "outer") continue;
+                    let pts = openRing(out.pts);
+                    if (pts.length < 6) continue;
+                    if (lod > 0) {
+                        let simp = simplifyRing(pts, LOD_TOL[lod]);
+                        if (simp) pts = simp;
+                        if (lod === 2) {
+                            let t2 = LOD_TOL[2];
+                            while (pts.length / 2 > 10 && t2 < 60) { t2 *= 1.8; const s2 = simplifyRing(pts, t2); if (!s2) break; pts = s2; }
+                        }
+                        const area = Math.abs(ringSignedArea(pts));
+                        if (area < LOD_MIN_AREA[lod]) continue;                         // too small to matter from here
+                        if (lod === 2 && heightMeters < 14 && area < 600) continue;
+                    } else {
+                        const s0 = simplifyRing(pts, LOD_TOL[0]);
+                        if (s0) pts = s0;
+                    }
+                    const prism = buildPrism(pts, inners, cx, cy, extrudeDepth);
+                    if (!prism) continue;
+
+                    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+                    for (let i = 0; i < pts.length; i += 2) {
+                        const x = pts[i], z = pts[i + 1];
+                        if (x < minX) minX = x; if (x > maxX) maxX = x;
+                        if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+                    }
+                    pendingBuildings.push({
+                        pos: prism.pos, nrm: prism.nrm, cx, cz: cy, baseY, key: b._key, tx, ty,
+                        color: look.color, glass: look.glass,
+                        rec: { minX, maxX, minZ, maxZ, top: baseY + extrudeDepth, poly: pts, cells: null }
+                    });
+                }
+                finishBuilding(b);
+            }
+
+            if (buildingStage === 'processing' && ring0Remaining <= 0) { buildingStage = 'ready'; buildingStatusText = 'Buildings ready'; }
+
+            // show finished buildings soon: when enough are waiting, when the queue is empty, or after a short wait
+            const flushAt = isGameStarted ? BLDG_FLUSH_FLYING : BLDG_FLUSH_LOADING;
+            const waited = performance.now() - lastFlushTime;
+            if (pendingBuildings.length >= flushAt || (buildingQueue.length === 0 && pendingBuildings.length > 0) || (pendingBuildings.length > 0 && waited > BLDG_FLUSH_MAX_WAIT)) {
+                flushPendingBuildings();
+            }
+        }
+
+        // Merge everything waiting in `pendingBuildings` into one mesh per terrain tile.
+        // Vertices are stored relative to the tile corner (Float32 keeps full precision) and carry:
+        //   color (palette), uvSat (position in the tile's satellite texture), uvWin (window grid), aInfo (isWall, isGlass)
+        function flushPendingBuildings() {
+            lastFlushTime = performance.now();
+            if (pendingBuildings.length === 0) return;
+
+            const groups = new Map();
+            for (const p of pendingBuildings) {
+                const k = p.tx + ',' + p.ty;
+                let g = groups.get(k);
+                if (!g) { g = { tx: p.tx, ty: p.ty, list: [] }; groups.set(k, g); }
+                g.list.push(p);
+            }
+            pendingBuildings = [];
+
+            groups.forEach((g) => {
+                const T = TILE_SIZE, ox = g.tx * T, oz = g.ty * T;
+
+                let triCount = 0;
+                for (const p of g.list) { const n = p.nrm; for (let i = 0; i < n.length; i += 9) if (n[i + 1] > -0.5) triCount++; }
+                if (triCount === 0) return;
+
+                const V = triCount * 3;
+                const positions = new Float32Array(V * 3), normals = new Float32Array(V * 3), colors = new Float32Array(V * 3);
+                const uvSat = new Float32Array(V * 2), uvWin = new Float32Array(V * 2), info = new Float32Array(V * 2);
+                let vi = 0;
+
+                for (const p of g.list) {
+                    const src = p.pos, nsrc = p.nrm;
+                    const dx = p.cx - ox, dz = p.cz - oz;
+                    const phase = hash01(p.key + 'w') * 4;
+                    const bay = (p.glass ? GLASS_BAY_W : BAY_W) * 4;
+                    for (let i = 0; i < src.length; i += 9) {
+                        if (nsrc[i + 1] <= -0.5) continue;
+                        for (let k = 0; k < 3; k++) {
+                            const j = i + k * 3;
+                            const lx = src[j], ly = src[j + 1], lz = src[j + 2];
+                            const nx = nsrc[j], ny = nsrc[j + 1], nz = nsrc[j + 2];
+                            const o3 = vi * 3, o2 = vi * 2;
+                            positions[o3] = lx + dx; positions[o3 + 1] = ly + p.baseY; positions[o3 + 2] = lz + dz;
+                            normals[o3] = nx; normals[o3 + 1] = ny; normals[o3 + 2] = nz;
+                            colors[o3] = p.color[0]; colors[o3 + 1] = p.color[1]; colors[o3 + 2] = p.color[2];
+                            uvSat[o2] = (lx + dx) / T;
+                            uvSat[o2 + 1] = 1 - (lz + dz) / T;
+                            const wall = ny < 0.5 ? 1 : 0;
+                            if (wall) {
+                                const along = lx * (-nz) + lz * nx;       // distance along the wall
+                                uvWin[o2] = along / bay + phase;
+                                uvWin[o2 + 1] = ly / (FLOOR_H * 4);
+                            }
+                            info[o2] = wall; info[o2 + 1] = p.glass ? 1 : 0;
+                            vi++;
+                        }
+                    }
+                }
+
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+                geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+                geo.setAttribute('uvSat', new THREE.BufferAttribute(uvSat, 2));
+                geo.setAttribute('uvWin', new THREE.BufferAttribute(uvWin, 2));
+                geo.setAttribute('aInfo', new THREE.BufferAttribute(info, 2));
+                geo.computeBoundingSphere();
+
+                const tileKey = g.tx + ',' + g.ty;
+                const entry = getBuildingTileMat(g.tx, g.ty);
+                entry.refs++;
+                const mesh = new THREE.Mesh(geo, config.buildingTextures ? entry.mat : mats.merged);
+                mesh.position.set(ox, 0, oz);
+                mesh.matrixAutoUpdate = false;   // static geometry: never recompute its matrix
+                mesh.updateMatrix();
+                if (pcMode === 'fast') { mesh.castShadow = true; mesh.receiveShadow = true; }
+
+                const recs = g.list.map(p => p.rec);
+                recs.forEach(indexBuilding);
+                mesh.userData = { ids: g.list.map(p => p.key), recs, tileKey };
+                buildingGroup.add(mesh);
+            });
+        }
+
+        function removeBuildingMesh(mesh) {
+            buildingGroup.remove(mesh);
+            if (mesh.geometry) mesh.geometry.dispose();
+            const ud = mesh.userData;
+            if (ud) {
+                if (ud.ids) ud.ids.forEach(id => loadedBuildings.delete(id));
+                if (ud.recs) ud.recs.forEach(unindexBuilding);
+                const e = ud.tileKey ? buildingTileMats.get(ud.tileKey) : null;
+                if (e && --e.refs <= 0) { e.mat.dispose(); buildingTileMats.delete(ud.tileKey); }
+            }
+        }
+
+        function getPlaneWorldPos() {
+            const p = latLonToTilePos(flight.pos.lat, flight.pos.lon, ZOOM_3D);
+            return { x: p.x, z: p.y };
+        }
+
+        // Rebuild ONE coarse tile per call at higher detail once the plane has come close to it
+        function updateBuildingLod() {
+            if (tileSources.size === 0) return;
+            const p = getPlaneWorldPos();
+            let bestKey = null, bestD = Infinity, bestLod = 0;
+            tileSources.forEach((src, key) => {
+                const i = key.indexOf(',');
+                const tx = parseInt(key.substring(0, i), 10), ty = parseInt(key.substring(i + 1), 10);
+                const want = lodForTile(tx, ty, p);
+                if (want < src.lod) {
+                    const dx = (tx + 0.5) * TILE_SIZE - p.x, dz = (ty + 0.5) * TILE_SIZE - p.z, d = dx * dx + dz * dz;
+                    if (d < bestD) { bestD = d; bestKey = key; bestLod = want; }
+                }
+            });
+            if (bestKey) upgradeBuildingTile(bestKey, bestLod, p);
+        }
+        function upgradeBuildingTile(key, lod, p) {
+            flushPendingBuildings();                                   // so nothing stale is still waiting for this tile
+            const src = tileSources.get(key);
+            if (!src) return;
+            for (let i = buildingGroup.children.length - 1; i >= 0; i--) {
+                const m = buildingGroup.children[i];
+                if (m.userData && m.userData.tileKey === key) removeBuildingMesh(m);
+            }
+            src.lod = lod;
+            for (const b of src.list) {
+                b._ring = 9;                                           // never counts toward the loading screen again
+                b._distance = Math.sqrt((b._cx - p.x) * (b._cx - p.x) + (b._cz - p.z) * (b._cz - p.z));
+                loadedBuildings.add(b._key);
+                buildingQueue.push(b);
+            }
+            buildingQueue.sort((a, c) => c._distance - a._distance);
+        }
+
+        function dropBuildingTile(key) {
+            for (let i = buildingGroup.children.length - 1; i >= 0; i--) {
+                const m = buildingGroup.children[i];
+                if (m.userData && m.userData.tileKey === key) removeBuildingMesh(m);
+            }
+            const src = tileSources.get(key);
+            if (src) { for (const b of src.list) loadedBuildings.delete(b._key); tileSources.delete(key); }
+        }
+
+        function garbageCollectBuildings() {
+            if (!planeMesh) return;
+            const p = getPlaneWorldPos();   // use the real position (the mesh can be stale during the loading screen)
+            const lim = (config.renderRange + 2.2) * TILE_SIZE;          // measured to the tile centre
+            const far = [];
+            tileSources.forEach((src, key) => {
+                const i = key.indexOf(',');
+                const tx = parseInt(key.substring(0, i), 10), ty = parseInt(key.substring(i + 1), 10);
+                const dx = (tx + 0.5) * TILE_SIZE - p.x, dz = (ty + 0.5) * TILE_SIZE - p.z;
+                if (dx * dx + dz * dz > lim * lim) far.push(key);
+            });
+            far.forEach(dropBuildingTile);
+
+            // safety net: any merged mesh that is out of range but has no tile record
+            const maxRenderDist = (config.renderRange + 1.5) * TILE_SIZE;
+            for (let i = buildingGroup.children.length - 1; i >= 0; i--) {
+                const mesh = buildingGroup.children[i];
+                if (!mesh.userData || !mesh.userData.ids) continue;
+                const bs = mesh.geometry.boundingSphere;
+                const dx = mesh.position.x + bs.center.x - p.x;
+                const dz = mesh.position.z + bs.center.z - p.z;
+                const l2 = maxRenderDist + bs.radius;
+                if (dx * dx + dz * dz > l2 * l2) removeBuildingMesh(mesh);
+            }
+        }
+
+        function checkCollisions() {
+            if (!planeMesh) return;
+            const p = getPlaneWorldPos();
+
+            // Ground height straight from the smooth terrain grid (no raycast at all)
+            const gh = sampleTerrainUnits(p.x, p.z);
+            if (gh !== null) flight.groundHeight = gh * 10;
+
+            // Buildings: look up the grid cell under the plane, then footprint test
+            let top = -Infinity;
+            const set = buildingIndex.get(Math.floor(p.x / INDEX_CELL) + ',' + Math.floor(p.z / INDEX_CELL));
+            if (set) {
+                for (const r of set) {
+                    if (p.x < r.minX || p.x > r.maxX || p.z < r.minZ || p.z > r.maxZ) continue;
+                    if (r.top > top && pointInPoly(p.x, p.z, r.poly)) top = r.top;
+                }
+            }
+
+            if (top > -Infinity) {
+                const topFeet = top * 10;
+                flight.buildingHeight = Math.max(0, topFeet - flight.groundHeight);
+                setText(dom.buildingHud, `SCANNER: TOWER AHEAD ${Math.round(flight.buildingHeight)}ft AGL`);
+                if (!hudBuildingShown) { dom.buildingHud.style.display = 'block'; hudBuildingShown = true; }
+                return;
+            }
+
+            flight.buildingHeight = 0;
+            if (hudBuildingShown) { dom.buildingHud.style.display = 'none'; hudBuildingShown = false; }
+        }
+
+        // --- STREAMING_CHUNK: Advanced Avionics and Autopilot Controls ---
+
+        // Toggle Autopilot UI switch
+        function toggleAutopilot(checked) {
+            autopilot.enabled = checked;
+            if (checked) {
+                setText(dom.apStatus, flight.onGround ? "ARMED" : "ENGAGED");
+                dom.apStatus.className = "text-sm font-bold text-cyan-400 font-mono animate-pulse";
+            } else {
+                setText(dom.apStatus, "OFF");
+                dom.apStatus.className = "text-sm font-bold text-slate-400 font-mono";
+                setText(dom.apHdg, "---°");
+            }
+        }
+
+        // ============================================================
+        //  AUTOPILOT GUIDANCE
+        //  Pure function: reads `flight` + `autopilot`, returns commands. It never touches the DOM or the
+        //  3D scene, so it can be unit-tested headlessly.
+        //
+        //  Conventions (match the physics):  heading = -rotation.y,  roll right = NEGATIVE rotation.z,
+        //  nose up = POSITIVE rotation.x.
+        // ============================================================
+        const AP_CFG = {
+            MAX_BANK: 25 * DEG,        // never bank steeper than this
+            BANK_PER_RAD: 1.1,         // bank commanded per radian of heading error
+            ROLL_GAIN: 3.0,
+            MAX_ROLL_RATE: 1.0,        // rad/s (stays under the 1.2 barrel-roll detector)
+            PITCH_GAIN: 4.5,
+            MAX_PITCH_RATE: 0.6,
+            MAX_PITCH_UP: 0.22,
+            MAX_PITCH_DOWN: 0.18,
+            VS_PER_FT: 0.25,           // ft/s of vertical speed asked for per ft of altitude error
+            MAX_CLIMB_FPS: 160,        // ~9600 fpm (about what the old autopilot managed)
+            MAX_DESCENT_FPS: 120,      // ~7200 fpm
+            ARRIVE_RADIUS: 2500,       // m: close enough to the field -> descend to pattern altitude / slow down
+            HOLD_RADIUS: 900,          // m: inside this, fly a holding orbit instead of chasing the bearing
+            HOLD_BANK: 18 * DEG,
+            HOLD_AGL: 2000,            // ft above the field
+            HOLD_SPEED: 200,           // kn
+            DESCENT_FT_PER_M: 0.17,    // ~3 degree descent path
+            CLEARANCE: 800,            // ft: never command less than this above terrain/buildings under us
+            THR_RATE: 30,              // %/s max throttle movement
+            THR_KP: 0.2                // % throttle per knot of speed error (on top of the feed-forward)
+        };
+
+        function runAutopilot(dt) {
+            const dest = AIRPORTS[autopilot.destination];
+            const distM = haversineMeters(flight.pos.lat, flight.pos.lon, dest.lat, dest.lon);
+            const targetHdg = getBearing(flight.pos.lat, flight.pos.lon, dest.lat, dest.lon);   // degrees
+            const holding = distM < AP_CFG.HOLD_RADIUS;
+            const nearField = distM < AP_CFG.ARRIVE_RADIUS;
+
+            // ---- Lateral: the BANK produces the turn (physics turns the nose from bank angle) ----
+            const currentHdg = -flight.rotation.y;                          // radians
+            const hdgErr = wrapPi(targetHdg * DEG - currentHdg);            // + => destination is to the RIGHT
+            const bankCmd = holding
+                ? AP_CFG.HOLD_BANK                                          // orbit to the right
+                : clamp(hdgErr * AP_CFG.BANK_PER_RAD, -AP_CFG.MAX_BANK, AP_CFG.MAX_BANK);
+            const rollErr = wrapPi(-bankCmd - flight.rotation.z);           // right bank == negative z
+            const tr = clamp(rollErr * AP_CFG.ROLL_GAIN, -AP_CFG.MAX_ROLL_RATE, AP_CFG.MAX_ROLL_RATE);
+            // NOTE: no separate rudder command. The old code pushed yaw the OPPOSITE way to the bank
+            // (positive error -> turn left) and was ~10x stronger than the bank turn, so it steered away
+            // from the destination for any heading error over ~25 degrees.
+
+            // ---- Vertical: climb/descend toward the target, following a ~3 degree path into the destination ----
+            let tgtAlt = autopilot.targetAlt;
+            const arrivalAlt = dest.alt + AP_CFG.HOLD_AGL;
+            tgtAlt = Math.min(tgtAlt, arrivalAlt + distM * AP_CFG.DESCENT_FT_PER_M);
+            const floorFt = flight.groundHeight + flight.buildingHeight;
+            tgtAlt = Math.max(tgtAlt, floorFt + AP_CFG.CLEARANCE);          // terrain / tower safety floor
+
+            const altErr = tgtAlt - flight.alt;
+            const vsCmd = clamp(altErr * AP_CFG.VS_PER_FT, -AP_CFG.MAX_DESCENT_FPS, AP_CFG.MAX_CLIMB_FPS);
+            const spd = Math.max(flight.speed, 60);
+            let pitchCmd = Math.asin(clamp(vsCmd / (spd * 1.8), -0.6, 0.6));   // physics: vs = sin(pitch) * speed * 1.8
+            const climbAllowed = clamp((flight.speed - 120) / 80, 0, 1);       // no climbing when slow (stall protection)
+            pitchCmd = clamp(pitchCmd, -AP_CFG.MAX_PITCH_DOWN, AP_CFG.MAX_PITCH_UP * climbAllowed);
+            if (flight.speed < 100) pitchCmd = Math.min(pitchCmd, -0.06);       // trade a little height for speed
+            const tp = clamp((pitchCmd - flight.rotation.x) * AP_CFG.PITCH_GAIN, -AP_CFG.MAX_PITCH_RATE, AP_CFG.MAX_PITCH_RATE);
+
+            // ---- Speed: feed-forward throttle that exactly balances drag, plus a small correction ----
+            let tgtSpd = autopilot.targetSpd;
+            const slowSpd = AP_CFG.HOLD_SPEED + Math.max(0, distM - AP_CFG.ARRIVE_RADIUS) / 1000 * 12;
+            tgtSpd = Math.min(tgtSpd, slowSpd);
+            const density = Math.max(0.18, 1.0 - (flight.alt / 50000));
+            const dragAtTarget = 0.0000045 * density * tgtSpd * tgtSpd + (flight.gearDown ? 0.08 : 0) + 0.0004;
+            const thrFF = clamp(dragAtTarget / 1.8 * 100, 0, 100);
+            const thr = clamp(thrFF + (tgtSpd - flight.speed) * AP_CFG.THR_KP, 0, 100);
+
+            // ---- Landing gear by height above ground (the old code used absolute altitude: wrong anywhere high up) ----
+            const agl = flight.alt - flight.groundHeight;
+            let gear = null;
+            if (flight.gearDown && agl > 1000 && flight.vs > 0) gear = 'up';
+            else if (!flight.gearDown && agl < 600) gear = 'down';
+
+            // ---- Status text ----
+            let mode = 'CRUISE';
+            if (nearField) mode = 'HOLDING';
+            else if (altErr > 400) mode = 'CLIMB';
+            else if (altErr < -400) mode = 'DESCENT';
+
+            return { tp, tr, ty: 0, thr, gear, mode, targetHdg, distM, tgtAlt, tgtSpd };
+        }
+
+        // Change targets from sidebar input triggers
+        function updateApTargets() {
+            autopilot.targetAlt = parseInt(document.getElementById('ap-target-alt').value);
+            autopilot.targetSpd = parseInt(document.getElementById('ap-target-spd').value);
+            autopilot.destination = document.getElementById('ap-target-dest').value;
+
+            document.getElementById('target-alt-val').innerText = autopilot.targetAlt.toLocaleString();
+            document.getElementById('target-spd-val').innerText = autopilot.targetSpd;
+        }
+
+        // Instantly sets throttle, afterburner, altitude, gear to optimize cruising speeds
+        function engageCruisingPerformance() {
+            if (flight.onGround) {
+                flight.onGround = false;
+                flight.vs = 200;
+            }
+            flight.alt = Math.max(flight.alt, 20000);
+            flight.speed = 450;
+            flight.throttle = 100;
+            // level out so we don't start the cruise nose-down / banked
+            flight.rotation.x = 0;
+            flight.rotation.z = 0;
+            flight.velocity = { pitch: 0, roll: 0, yaw: 0 };
+            if (flight.gearDown) {
+                toggleGear(); // Pull up gear for clean aerodynamic configuration
+            }
+            
+            // Adjust AP targets to standard jet flight
+            document.getElementById('ap-target-alt').value = 35000;
+            document.getElementById('ap-target-spd').value = 480;
+            updateApTargets();
+
+            showStunt("CLEAN CONFIGURATION &bull; CRUISE INITIATED");
+        }
+
+        // Toggle weather system UI Switch
+        function toggleWeather(checked) {
+            weather.enabled = checked;
+            const refreshBtn = document.getElementById('weather-refresh');
+            if (checked) {
+                refreshBtn.classList.remove('hidden');
+                fetchRealTimeWeather();
+            } else {
+                refreshBtn.classList.add('hidden');
+                resetWeatherVisuals();
+            }
+        }
+
+        // Fetches weather details from Open-Meteo using current coordinates
+        async function fetchRealTimeWeather() {
+            if (!weather.enabled) return;
+
+            const panel = document.getElementById('weather-panel');
+            const descLabel = document.getElementById('weather-desc');
+            descLabel.innerText = "PULLING DATA...";
+
+            try {
+                const lat = flight.pos.lat.toFixed(4);
+                const lon = flight.pos.lon.toFixed(4);
+                
+                const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,precipitation`);
+                const data = await response.json();
+                
+                if (data && data.current) {
+                    const c = data.current;
+                    weather.temp = c.temperature_2m.toFixed(1) + "°C";
+                    weather.windSpd = c.wind_speed_10m.toFixed(1) + " km/h";
+                    weather.windDir = c.wind_direction_10m;
+                    
+                    // Decode weather code
+                    let codeDesc = "Clear Sky";
+                    const code = c.weather_code;
+                    if (code >= 1 && code <= 3) codeDesc = "Partly Cloudy";
+                    else if (code === 45 || code === 48) codeDesc = "Foggy Skies";
+                    else if (code >= 51 && code <= 67) codeDesc = "Drizzle / Rain";
+                    else if (code >= 71 && code <= 77) codeDesc = "Snowfall";
+                    else if (code >= 80 && code <= 82) codeDesc = "Rain Showers";
+                    else if (code >= 95) codeDesc = "Thunderstorm";
+
+                    weather.desc = codeDesc;
+
+                    // UI Updates
+                    document.getElementById('weather-desc').innerText = weather.desc;
+                    document.getElementById('weather-temp').innerText = weather.temp;
+                    document.getElementById('weather-wind').innerText = weather.windSpd;
+                    document.getElementById('weather-wind-dir').innerText = weather.windDir + "°";
+
+                    applyWeatherVisuals(c);
+                }
+            } catch (err) {
+                console.error("Open-Meteo API Fetch Error:", err);
+                descLabel.innerText = "API ERROR (OFFLINE)";
+            }
+        }
+
+        // Adjusts fog color, sky background, and clouds depending on live cloud cover and precipitation
+        function applyWeatherVisuals(current) {
+            if (!scene) return;
+
+            const cloudCover = current.cloud_cover || 0;
+            const precipitation = current.precipitation || 0;
+
+            // Define Sky color shift (Rainy weather goes dark grey, sunny stays bright blue)
+            let skyColor = new THREE.Color(0x87ceeb); // default
+            if (precipitation > 1.0) {
+                skyColor.setHex(0x506070); // Dark stormy grey
+            } else if (cloudCover > 50) {
+                skyColor.setHex(0x9cb4cb); // Muted overcast grey-blue
+            } else {
+                skyColor.setHex(0x87ceeb); // Clear sunny blue
+            }
+
+            scene.background = skyColor;
+            scene.fog.color = skyColor;
+            
+            // Heavy cloud cover or rain increases visibility-fog density
+            if (precipitation > 1.0) {
+                scene.fog.density = 0.00018; 
+            } else if (cloudCover > 70) {
+                scene.fog.density = 0.00008;
+            } else {
+                scene.fog.density = 0.00002;
+            }
+
+            // Adjust clouds density in our prebuilt group
+            cloudGroup.children.forEach(c => {
+                c.material.opacity = Math.max(0.2, Math.min(0.9, (cloudCover / 100) * 1.1));
+            });
+        }
+
+        function resetWeatherVisuals() {
+            if (!scene) return;
+            const dayBlue = new THREE.Color(0x87ceeb);
+            scene.background = dayBlue;
+            scene.fog.color = dayBlue;
+            scene.fog.density = 0.00002;
+
+            cloudGroup.children.forEach(c => {
+                c.material.opacity = 0.8;
+            });
+
+            document.getElementById('weather-desc').innerText = "Default Sky";
+            document.getElementById('weather-temp').innerText = "15.0°C";
+            document.getElementById('weather-wind').innerText = "0.0 km/h";
+            document.getElementById('weather-wind-dir').innerText = "0°";
+        }
+
+        // --- STREAMING_CHUNK: Implementing Aerodynamic Math and Physics Engine ---
+
+        // Manual roll auto-level: when A/D are released the wings return to level
+        const ROLL_RECENTER_GAIN = 3.0;   // 1/s
+        const ROLL_RECENTER_MAX = 1.1;    // rad/s (kept under the 1.2 barrel-roll detector so levelling never counts as a stunt)
+
+        function updatePhysics(dt) {
+            if (isCrashed) return;
+
+            // --- DESTRUCTIVE WIND DRIFT (CRUISING CHALLENGE) ---
+            if (weather.enabled && weather.windSpd !== "0.0 km/h") {
+                const spdKmh = parseFloat(weather.windSpd);
+                if (!isNaN(spdKmh) && spdKmh > 0) {
+                    const windKnots = spdKmh * 0.539957; // wind in knots
+                    const windDirRad = (parseFloat(weather.windDir) + 180) * Math.PI / 180; // direction the wind blows TOWARD
+
+                    const driftScale = windKnots * dt * 0.04;
+                    flight.pos.lat += (Math.cos(windDirRad) * driftScale) / 111320;   // (was -=, which pushed N/S winds the wrong way)
+                    flight.pos.lon += (Math.sin(windDirRad) * driftScale) / (111320 * Math.cos(flight.pos.lat * Math.PI / 180));
+                }
+            }
+
+            // --- CONTROL INPUTS: autopilot (airborne only) or keyboard ---
+            let tp = 0, tr = 0, ty = 0;
+            let rollHeld = false;
+            const apActive = autopilot.enabled && !flight.onGround;
+
+            if (apActive) {
+                const cmd = runAutopilot(dt);
+                tp = cmd.tp; tr = cmd.tr; ty = cmd.ty;
+
+                if (flight.fuel > 0 || config.easyMode) {
+                    const maxStep = AP_CFG.THR_RATE * dt;
+                    flight.throttle += clamp(cmd.thr - flight.throttle, -maxStep, maxStep);   // smooth throttle, no slamming
+                } else {
+                    flight.throttle = 0;   // out of fuel: the old code forced throttle back to 10% regardless
+                }
+
+                if (cmd.gear === 'up' && flight.gearDown) toggleGear();
+                else if (cmd.gear === 'down' && !flight.gearDown) toggleGear();
+
+                setText(dom.apHdg, Math.round(cmd.targetHdg) + "°");
+                setText(dom.apStatus, (!config.easyMode && flight.fuel <= 0) ? "NO FUEL" : cmd.mode);
+            } else {
+                // Manual controls (also used while the autopilot is ARMED on the runway so you can take off)
+                if (keys['KeyW']) tp += 1.5;
+                if (keys['KeyS']) tp -= 1.5;
+
+                const rollIn = (keys['KeyA'] ? 1 : 0) - (keys['KeyD'] ? 1 : 0);
+                rollHeld = rollIn !== 0;
+                if (rollHeld) {
+                    tr = rollIn * 1.8;
+                } else {
+                    // no roll key held -> roll back to level, taking the shortest way round
+                    tr = clamp(-wrapPi(flight.rotation.z) * ROLL_RECENTER_GAIN, -ROLL_RECENTER_MAX, ROLL_RECENTER_MAX);
+                }
+
+                if (keys['KeyQ']) ty += 0.8;
+                if (keys['KeyE']) ty -= 0.8;
+
+                if (autopilot.enabled) { setText(dom.apStatus, "ARMED"); setText(dom.apHdg, "---°"); }
+            }
+
+            // --- AFTERBURNER BOOST ---
+            let isBoosting = (keys['ShiftLeft'] || keys['ShiftRight']) && !flight.onGround && !apActive;
+            let thrustMult = 1;
+            if (isBoosting && (flight.fuel > 0 || config.easyMode)) {
+                thrustMult = 3.5;
+                if(!config.easyMode) flight.fuel -= 2.0 * dt;
+                flight.exhausts.forEach(e => { e.visible = true; e.scale.set(1 + Math.random()*0.5, 1 + Math.random()*2, 1 + Math.random()*0.5); });
+            } else {
+                flight.exhausts.forEach(e => e.visible = false);
+            }
+
+            // --- FUEL & THROTTLE ENGINE ---
+            if (!config.easyMode && flight.throttle > 0 && !isBoosting) {
+                flight.fuel -= (flight.throttle / 100) * 0.05 * dt;
+                if (flight.fuel <= 0) { flight.fuel = 0; flight.throttle = 0; }
+            }
+
+            if (!apActive) {
+                if (keys['KeyI'] && (flight.fuel > 0 || config.easyMode)) flight.throttle = Math.min(100, flight.throttle + 40 * dt);
+                if (keys['KeyK']) flight.throttle = Math.max(0, flight.throttle - 40 * dt);
+            }
+
+            // --- IMPROVED JET AERODYNAMICS FOR TRUE CRUISING SPEED ---
+            // Air density reduces with altitude, allowing jet speeds up to 600 knots at high alt!
+            const altitudeDensity = Math.max(0.18, 1.0 - (flight.alt / 50000));
+            const dragCoeff = 0.0000045 * altitudeDensity;
+            const drag = (flight.speed * flight.speed) * dragCoeff + (flight.gearDown ? 0.08 : 0);
+
+            // Thrust matches altitude and throttle controls
+            const thrust = (flight.throttle / 100) * 1.8 * thrustMult;
+            flight.speed += (thrust - drag - (flight.onGround ? 0.012 : 0.0004)) * 240 * dt;
+            if (flight.speed < 0) flight.speed = 0;
+
+            flight.velocity.pitch += (tp - flight.velocity.pitch) * 12 * dt;
+            flight.velocity.roll += (tr - flight.velocity.roll) * 12 * dt;
+            flight.velocity.yaw += (ty - flight.velocity.yaw) * 8 * dt;
+
+            // --- STUNT DETECTOR ---
+            if (Math.abs(flight.velocity.roll) > 1.2 && !flight.onGround) {
+                rollAngle += Math.abs(flight.velocity.roll) * dt;
+                if (rollAngle > Math.PI * 2) {
+                    showStunt("BARREL ROLL! +100");
+                    rollAngle = 0;
+                }
+            } else {
+                rollAngle *= 0.9;
+            }
+
+            // --- AIRBORNE PHYSICS ---
+            if (!flight.onGround) {
+                flight.rotation.x += flight.velocity.pitch * dt;
+                // keep roll inside [-PI, PI]: after barrel rolls it used to drift to 6, 12, 18... rad
+                flight.rotation.z = wrapPi(flight.rotation.z + flight.velocity.roll * dt);
+                // turn rate follows sin(bank): identical to the old linear term for normal banks, but a full barrel roll
+                // no longer spins the heading around by more than a whole circle
+                flight.rotation.y += (flight.velocity.yaw + Math.sin(flight.rotation.z) * 0.8) * dt;
+
+                flight.rotation.x = Math.max(-1.3, Math.min(1.3, flight.rotation.x));
+
+                // settle exactly on level once the recentering has basically finished
+                if (!apActive && !rollHeld && Math.abs(flight.rotation.z) < 0.003 && Math.abs(flight.velocity.roll) < 0.02) {
+                    flight.rotation.z = 0;
+                    flight.velocity.roll = 0;
+                }
+
+                const dir = new THREE.Vector3(0, 0, -1).applyEuler(flight.rotation);
+                const targetVs = dir.y * flight.speed * 1.8;
+                const stallDrop = flight.speed < 90 ? (90 - flight.speed) * 0.5 : 0;
+                flight.vs += ((targetVs - stallDrop) - flight.vs) * 2 * dt;
+
+                const moveScale = flight.speed * dt * 0.5;
+                flight.alt += flight.vs * dt;
+                flight.pos.lat -= (dir.z * moveScale) / 111320;
+                flight.pos.lon += (dir.x * moveScale) / (111320 * Math.cos(flight.pos.lat * Math.PI / 180));
+
+                // --- CONTRAILS (pooled) ---
+                if (flight.speed > 250) spawnContrails();
+
+            } else {
+            // --- GROUND PHYSICS ---
+                if (flight.speed > 50) flight.rotation.x += flight.velocity.pitch * dt * 0.5;
+
+                flight.rotation.x = Math.max(-0.25, Math.min(0.02, flight.rotation.x));
+                flight.rotation.z *= 0.9;
+                flight.rotation.y += flight.velocity.yaw * dt;
+                flight.vs = 0;
+
+                const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(0, flight.rotation.y, 0));
+                const moveScale = flight.speed * dt * 0.5;
+
+                flight.pos.lat -= (dir.z * moveScale) / 111320;
+                flight.pos.lon += (dir.x * moveScale) / (111320 * Math.cos(flight.pos.lat * Math.PI / 180));
+
+                if (flight.speed > 100 && flight.rotation.x < -0.1) {
+                    flight.onGround = false;
+                    flight.vs = 80;
+                }
+            }
+
+            // --- COLLISION LOGIC ---
+            const floorHeight = Math.max(flight.groundHeight, flight.groundHeight + flight.buildingHeight);
+            const landingThreshold = floorHeight + 10;
+
+            if (flight.alt <= landingThreshold) {
+                if (flight.speed > 25 && (flight.alt < floorHeight + 5 || !flight.gearDown || flight.vs < -900)) {
+                    isCrashed = true;
+                    document.getElementById('crash-reason').innerText = flight.alt < (floorHeight + 2) ? "COLLISION DETECTED" : "HARD IMPACT DETECTED";
+                    document.getElementById('overlay').style.display = 'flex';
+                }
+                flight.alt = landingThreshold;
+                flight.vs = Math.max(0, flight.vs);
+                flight.onGround = true;
+                flight.rotation.z *= 0.8;
+            }
+
+            // --- VISUAL UPDATE ---
+            const planePos = latLonToTilePos(flight.pos.lat, flight.pos.lon, ZOOM_3D);
+            planeMesh.position.set(planePos.x, flight.alt * 0.1, planePos.y);
+            planeMesh.rotation.copy(flight.rotation);
+
+            // Follow Sun for dynamic shadows
+            if (dirLight && pcMode === 'fast') {
+                dirLight.position.set(planePos.x + 2000, 3000, planePos.y + 1000);
+                dirLight.target = planeMesh;
+            }
+
+            if (camera) {
+                let targetFov = 75 + (flight.speed * 0.05);
+                if (isBoosting) targetFov += 20;
+                const newFov = camera.fov + (targetFov - camera.fov) * 5 * dt;
+                if (Math.abs(newFov - camera.fov) > 0.01) { camera.fov = newFov; camera.updateProjectionMatrix(); }   // skip the matrix rebuild when nothing changed
+
+                if (config.thirdPerson) {
+                    const camOffset = new THREE.Vector3(0, 5, 20).applyEuler(flight.rotation);
+                    camera.position.copy(planeMesh.position).add(camOffset);
+                    camera.lookAt(planeMesh.position);
+                } else {
+                    camera.position.copy(planeMesh.position);
+                    camera.rotation.copy(flight.rotation);
+                }
+
+                // Camera Shake during afterburner
+                if (isBoosting) {
+                    camera.position.x += (Math.random() - 0.5) * 1.5;
+                    camera.position.y += (Math.random() - 0.5) * 1.5;
+                }
+            }
+
+            cloudGroup.position.set(planePos.x, Math.max(300, flight.groundHeight * 0.1), planePos.y);
+
+            // HUD text/canvas is updated ~20x per second, not every frame
+            uiTimer += dt;
+            if (uiTimer >= 0.05) { uiTimer = 0; updateUI(); }
+        }
+
+        function showStunt(msg) {
+            const el = document.getElementById('stunt-msg');
+            el.innerHTML = msg;
+            el.classList.remove('stunt-anim');
+            void el.offsetWidth; // trigger reflow
+            el.classList.add('stunt-anim');
+        }
+
+        // --- STREAMING_CHUNK: Managing Sidebar toggles and maps drawing ---
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const toggleIcon = document.getElementById('toggle-icon');
+            const mapTool = document.getElementById('map-tool');
+            const controlsHint = document.getElementById('controls-hint');
+
+            if (sidebar.classList.contains('translate-x-0')) {
+                sidebar.classList.remove('translate-x-0');
+                sidebar.classList.add('translate-x-full');
+                toggleIcon.innerText = "OPEN";
+                mapTool.style.right = "20px";
+                controlsHint.style.right = "20px";
+            } else {
+                sidebar.classList.remove('translate-x-full');
+                sidebar.classList.add('translate-x-0');
+                toggleIcon.innerText = "CLOSE";
+                mapTool.style.right = "350px";
+                controlsHint.style.right = "350px";
+            }
+        }
+
+        let lastHdgDrawn = -999, lastGroundUI = null;
+        function updateUI() {
+            setText(dom.alt, Math.round(flight.alt).toLocaleString());
+            setText(dom.spd, Math.round(flight.speed));
+            setText(dom.thr, Math.round(flight.throttle));
+            setText(dom.vs, Math.round(flight.vs * 60).toLocaleString());
+            setText(dom.fuel, Math.round(flight.fuel));
+            setStyle(dom.fuelFill, 'width', flight.fuel.toFixed(1) + "%");
+
+            if (flight.onGround !== lastGroundUI) {
+                lastGroundUI = flight.onGround;
+                if (flight.onGround) {
+                    setText(dom.flightStatus, "ON GROUND");
+                    dom.flightStatus.className = "text-xs text-white/60 mt-2 font-bold uppercase tracking-wider drop-shadow-md";
+                } else {
+                    setText(dom.flightStatus, "AIRBORNE");
+                    dom.flightStatus.className = "text-xs text-cyan-400 mt-2 font-bold uppercase tracking-wider drop-shadow-md";
+                }
+            }
+
+            const hdg = ((-flight.rotation.y * 180 / Math.PI) % 360 + 360) % 360;
+            if (Math.abs(((hdg - lastHdgDrawn + 540) % 360) - 180) > 0.1) {   // only redraw the tape when the heading really moved
+                drawHeadingTape(hdg);
+                lastHdgDrawn = hdg;
+            }
+
+            const pitchOffset = (flight.rotation.x * 180 / Math.PI) * 4;
+            setStyle(dom.pitchContainer, 'transform', `translateY(${pitchOffset.toFixed(1)}px) rotate(${(flight.rotation.z * 180 / Math.PI).toFixed(2)}deg)`);
+        }
+
+        // ============================================================
+        //  LOADING SCREEN
+        // ============================================================
+        const LOAD_TIPS = [
+            "Press <b>L</b> to raise and lower the landing gear. Touch down gently with the gear <b>down</b>.",
+            "Hold <b>Shift</b> for afterburner. It burns fuel fast, so use it for short bursts.",
+            "Switch on the <b>autopilot</b> in the side panel, pick a destination and it will fly the route for you.",
+            "Press <b>M</b> to open the big map. Drag it and click to teleport anywhere on Earth.",
+            "<b>A / D</b> roll the aircraft and it levels itself when you let go. <b>Q / E</b> work the rudder.",
+            "Press <b>3</b> to switch between the cockpit view and the chase camera.",
+            "Skyscrapers are tall! The scanner in the corner tells you when a tower is right below you.",
+            "Try the <b>Mt. Everest</b> start location for a spectacular view of the Himalayas."
+        ];
+        let loadStartTime = 0, loadReady = false, loadTipIdx = 0;
+        const loadUI = {
+            pct: document.getElementById('load-pct'), dest: document.getElementById('load-dest'), tip: document.getElementById('load-tip'),
+            tilesVal: document.getElementById('st-tiles-val'), tilesBar: document.getElementById('st-tiles-bar'), stTiles: document.getElementById('stage-tiles'),
+            terrVal: document.getElementById('st-terr-val'), terrBar: document.getElementById('st-terr-bar'), stTerr: document.getElementById('stage-terr'),
+            bldgVal: document.getElementById('st-bldg-val'), bldgBar: document.getElementById('st-bldg-bar'), stBldg: document.getElementById('stage-bldg')
+        };
+        function setClass(node, name, on) {
+            const k = '_c_' + name;
+            if (node[k] !== on) { node[k] = on; node.classList.toggle(name, on); }
+        }
+        function startLoadingScreen(label) {
+            loadStartTime = performance.now();
+            loadReady = false;
+            loadUI.dest.textContent = label || 'Selected location';
+            setStyle(dom.startBtn, 'display', 'none');
+            setStyle(dom.loadingBar, 'width', '0%');
+            setText(dom.loadingStatus, "Booting Satellite Data...");
+            showScreen('loading-screen');
+            nextLoadTip(true);
+        }
+        function nextLoadTip(immediate) {
+            const apply = () => { loadUI.tip.innerHTML = "💡 " + LOAD_TIPS[loadTipIdx % LOAD_TIPS.length]; loadTipIdx++; loadUI.tip.style.opacity = 1; };
+            if (immediate) { loadTipIdx = Math.floor(Math.random() * LOAD_TIPS.length); apply(); return; }
+            loadUI.tip.style.opacity = 0;
+            setTimeout(apply, 450);
+        }
+        setInterval(() => { if (!isGameStarted && document.getElementById('loading-screen').style.display === 'block') nextLoadTip(false); }, 6000);
+
+        function updateLoadingUI() {
+            const R = config.renderRange, target = Math.pow(R * 2 + 1, 2);
+            let tilesLoaded = 0, elevLoaded = 0;
+            activeTiles.forEach(v => { if (v !== true) { tilesLoaded++; if (v.userData && v.userData.hgrid) elevLoaded++; } });
+            const tilesPct = Math.min(100, tilesLoaded / target * 100);
+            const terrPct = Math.min(100, elevLoaded / target * 100);
+            const elapsed = (performance.now() - loadStartTime) / 1000;
+
+            let bPct, bText;
+            if (buildingStage === 'ready') { bPct = 100; bText = ring0Total > 0 ? `${ring0Total} built` : 'none nearby'; }
+            else if (buildingStage === 'failed') { bPct = 100; bText = 'unavailable'; }
+            else if (buildingStage === 'processing') { bPct = 30 + 70 * (ring0Total - ring0Remaining) / Math.max(1, ring0Total); bText = `${Math.max(0, ring0Total - ring0Remaining)}/${ring0Total}`; }
+            else { bPct = Math.min(30, elapsed * 3); bText = 'downloading'; }
+
+            let ready = tilesPct >= 99.9 && terrPct >= 99.9 && (buildingStage === 'ready' || buildingStage === 'failed');
+            if (!ready && elapsed > 60 && tilesPct >= 80 && initialBuildingsLoaded) ready = true;   // one stuck tile must not block the flight forever
+            if (!ready && elapsed > 120) ready = true;
+            loadReady = ready;
+
+            const overall = ready ? 100 : Math.min(99, 0.25 * tilesPct + 0.2 * terrPct + 0.55 * bPct);
+            setText(loadUI.pct, Math.floor(overall) + "%");
+            setStyle(dom.loadingBar, 'width', overall + '%');
+
+            setText(loadUI.tilesVal, `${tilesLoaded}/${target}`);   setStyle(loadUI.tilesBar, 'width', tilesPct + '%');   setClass(loadUI.stTiles, 'done', tilesPct >= 99.9);
+            setText(loadUI.terrVal, `${elevLoaded}/${target}`);     setStyle(loadUI.terrBar, 'width', terrPct + '%');     setClass(loadUI.stTerr, 'done', terrPct >= 99.9);
+            setText(loadUI.bldgVal, bText);                         setStyle(loadUI.bldgBar, 'width', bPct + '%');        setClass(loadUI.stBldg, 'done', bPct >= 99.9);
+
+            if (ready) {
+                setText(dom.loadingStatus, "ALL SYSTEMS READY - CLEARED FOR TAKEOFF");
+                setStyle(dom.startBtn, 'display', 'block');
+            } else if (tilesPct < 99.9) {
+                setText(dom.loadingStatus, "Streaming satellite imagery...");
+            } else if (terrPct < 99.9) {
+                setText(dom.loadingStatus, "Sculpting terrain...");
+            } else {
+                setText(dom.loadingStatus, buildingStage === 'processing' ? "Constructing the city..." : buildingStatusText);
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            frames++; frameId++;
+            const dt = Math.min(clock ? clock.getDelta() : 0.016, 0.1);
+
+            updateTiles();
+
+            if (!isGameStarted) {
+                // Bulk-build buildings quickly while on the loading screen
+                processBuildingQueue(pcMode === 'fast' ? 800 : 200);
+                updateLoadingUI();
+            } else {
+                // Game Loop processing
+                processBuildingQueue(bldgBatchSize);
+                if ((frameId & 1) === 0) checkCollisions();   // ground/tower height every other frame is plenty
+                updatePhysics(dt);
+            }
+
+            // --- Update Cloud Drift & Contrails ---
+            cloudGroup.children.forEach(c => {
+                c.position.x += 15 * dt;
+                if (c.position.x > 40000) c.position.x -= 80000; // loop clouds
+            });
+
+            for (let i = 0; i < contrailPool.length; i++) {
+                const c = contrailPool[i];
+                if (!c.visible) continue;
+                c.material.opacity -= 0.8 * dt;
+                c.scale.multiplyScalar(1 + 0.3 * dt);
+                if (c.material.opacity <= 0) c.visible = false;   // back to the pool, nothing to dispose
+            }
+
+            if (frameId % 60 === 0) { garbageCollectBuildings(); }
+            if (isGameStarted && frameId % 90 === 45) updateBuildingLod();   // buildings you are flying towards get their detail back
+
+            const now = performance.now();
+            const mapOpen = dom.bigMapOverlay.style.display === 'flex';
+            if (now - lastMapUpdate > (mapOpen ? 50 : 100)) { updateMaps(); lastMapUpdate = now; }
+
+            renderer.render(scene, camera);
+
+            if (frameId % 30 === 0) {
+                const info = renderer.info.render;
+                setText(dom.renderStats, `Draw calls: ${info.calls} | Tris: ${Math.round(info.triangles / 1000)}k | Bldgs: ${loadedBuildings.size} via ${preferredSource === 'vt' ? tileSourceLabel : 'Overpass'}${isFetchingBuildings ? ' (loading...)' : (buildingStage === 'failed' ? ' (OFFLINE)' : '')}`);
+            }
+        }
+
+        // --- STREAMING_CHUNK: Dynamic Terrain tile stream loader ---
+
+        function disposeTile(mesh) {
+            terrainGroup.remove(mesh);
+            if (mesh.userData) { mesh.userData.disposed = true; if (mesh.userData.key) unbindTileTexture(mesh.userData.key); }
+            if (mesh.geometry) mesh.geometry.dispose();
+            if (mesh.material) {
+                if (mesh.material.map) mesh.material.map.dispose();
+                mesh.material.dispose();
+            }
+        }
+
+        // Runs when the plane enters a new tile, when a download finishes/fails, or every 400ms as a safety net
+        function updateTiles() {
+            const n = Math.pow(2, ZOOM_3D);
+            const tileX = Math.floor((flight.pos.lon + 180) / 360 * n);
+            const latRad = flight.pos.lat * Math.PI / 180;
+            const tileY = Math.floor((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n);
+
+            const now = performance.now();
+            if (!tilesDirty && tileX === lastTileX && tileY === lastTileY && now - lastTileCheck < 400) return;
+            tilesDirty = false;
+            lastTileX = tileX; lastTileY = tileY; lastTileCheck = now;
+
+            const R = config.renderRange;
+
+            // 1) which tiles do we still need? Nearest first, and never more than MAX_TILE_LOADS downloads at once
+            const wanted = [];
+            for (let dx = -R; dx <= R; dx++) {
+                for (let dy = -R; dy <= R; dy++) {
+                    const tx = tileX + dx, ty = tileY + dy;
+                    const key = tx + ',' + ty;
+                    if (activeTiles.has(key)) continue;
+                    const retryAt = failedTiles.get(key);
+                    if (retryAt !== undefined && retryAt > now) continue;
+                    wanted.push({ tx, ty, key, d: dx * dx + dy * dy });
+                }
+            }
+            if (wanted.length > 0) {
+                wanted.sort((a, b) => a.d - b.d);
+                for (const w of wanted) {
+                    if (tilesLoading >= MAX_TILE_LOADS) break;
+                    activeTiles.set(w.key, true);
+                    loadTile(w.tx, w.ty, w.key);
+                }
+            }
+
+            // 2) drop tiles that are now too far away
+            for (const [key, mesh] of activeTiles.entries()) {
+                if (mesh === true) continue;
+                const comma = key.indexOf(',');
+                const tx = parseInt(key.substring(0, comma), 10);
+                const ty = parseInt(key.substring(comma + 1), 10);
+                if (Math.abs(tx - tileX) > R + 2 || Math.abs(ty - tileY) > R + 2) {
+                    disposeTile(mesh);
+                    activeTiles.delete(key);
+                }
+            }
+        }
+
+        // Terrain mesh resolution: finer on fast PCs (smoother hills), lighter on slow ones
+        function terrainSegments() { return (pcMode === 'fast' && config.renderRange <= 5) ? 48 : 32; }
+
+        function loadTile(x, y, key) {
+            const loader = new THREE.TextureLoader();
+            loader.setCrossOrigin('anonymous');
+            const url = (config.mapLayer === 'satellite') ? getArcGISTileUrl(ZOOM_3D, x, y) : getOSMTileUrl(ZOOM_3D, x, y);
+            tilesLoading++;
+            loader.load(url, (texture) => {
+                tilesLoading--; tilesDirty = true;
+                const existing = activeTiles.get(key);
+                if (existing && existing !== true) { texture.dispose(); return; }   // stale duplicate (e.g. after a teleport)
+
+                const segs = terrainSegments();
+                const geometry = new THREE.PlaneGeometry(TILE_SIZE, TILE_SIZE, segs, segs);
+                if (config.mapLayer === 'osm') texture.matrixAutoUpdate = true;
+                if (pcMode === 'fast' && renderer) texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());   // sharper imagery at a slant
+
+                const material = new THREE.MeshLambertMaterial({ map: texture, color: 0xffffff });
+                const mesh = new THREE.Mesh(geometry, material);
+
+                mesh.position.set((x + 0.5) * TILE_SIZE, 0, (y + 0.5) * TILE_SIZE);
+                mesh.rotation.x = -Math.PI / 2;
+                mesh.matrixAutoUpdate = false;   // terrain never moves
+                mesh.updateMatrix();
+                mesh.updateMatrixWorld(true);
+                mesh.userData = { key, n: segs, hgrid: null, disposed: false };
+
+                if (pcMode === 'fast') mesh.receiveShadow = true;
+
+                terrainGroup.add(mesh);
+                activeTiles.set(key, mesh);
+                bindTileTexture(key, texture);     // buildings standing on this tile now show its imagery
+
+                loadElevationTile(x, y, ZOOM_3D, geometry, mesh);
+
+            }, undefined, () => {
+                tilesLoading--; tilesDirty = true;
+                activeTiles.delete(key);
+                failedTiles.set(key, performance.now() + 5000);   // back off instead of retrying every frame
+            });
+        }
+
+        // Terrarium PNG -> smooth height grid (world units).
+        // BUG FIXED: the old code shrank the PNG to 33x33 with drawImage BEFORE decoding. Averaging the encoded
+        // R/G/B channels is meaningless (a 1 m change flips G from 255 to 0), which produced spikes and stair-steps.
+        // Now every pixel is decoded to metres first, then area-averaged onto the mesh grid and smoothed.
+        function buildHeightGrid(data, S, n) {
+            const hm = new Float32Array(S * S);
+            for (let i = 0, p = 0; i < hm.length; i++, p += 4) {
+                const h = data[p] * 256 + data[p + 1] + data[p + 2] / 256 - 32768;
+                hm[i] = h > 0 ? h : 0;
+            }
+            const w = n + 1, cell = (S - 1) / n, half = Math.max(1, Math.round(cell * 0.5));
+            let grid = new Float32Array(w * w);
+            for (let r = 0; r < w; r++) {
+                const cy = r * cell, y0 = Math.max(0, Math.floor(cy - half)), y1 = Math.min(S - 1, Math.ceil(cy + half));
+                for (let c = 0; c < w; c++) {
+                    const cx = c * cell, x0 = Math.max(0, Math.floor(cx - half)), x1 = Math.min(S - 1, Math.ceil(cx + half));
+                    let sum = 0, cnt = 0;
+                    for (let y = y0; y <= y1; y++) {
+                        const row = y * S;
+                        for (let x = x0; x <= x1; x++) { sum += hm[row + x]; cnt++; }
+                    }
+                    grid[r * w + c] = sum / cnt;
+                }
+            }
+            // two passes of a 3x3 binomial blur take the remaining roughness out of the slopes
+            let tmp = new Float32Array(w * w);
+            for (let pass = 0; pass < 2; pass++) {
+                for (let r = 0; r < w; r++) {
+                    const rm = r > 0 ? r - 1 : r, rp = r < w - 1 ? r + 1 : r;
+                    for (let c = 0; c < w; c++) {
+                        const cm = c > 0 ? c - 1 : c, cp = c < w - 1 ? c + 1 : c;
+                        tmp[r * w + c] = (grid[rm * w + cm] + 2 * grid[rm * w + c] + grid[rm * w + cp]
+                                        + 2 * grid[r * w + cm] + 4 * grid[r * w + c] + 2 * grid[r * w + cp]
+                                        + grid[rp * w + cm] + 2 * grid[rp * w + c] + grid[rp * w + cp]) / 16;
+                    }
+                }
+                const t = grid; grid = tmp; tmp = t;
+            }
+            for (let i = 0; i < grid.length; i++) grid[i] *= 0.328;   // metres -> world units (same scale as before)
+            return grid;
+        }
+
+        function loadElevationTile(tx, ty, tz, geometry, mesh) {
+            const n = mesh.userData.n;
+            const finish = (grid) => {
+                if (mesh.userData.disposed) return;
+                const pos = geometry.attributes.position;
+                for (let i = 0; i < pos.count; i++) pos.setZ(i, grid[i]);
+                pos.needsUpdate = true;
+                geometry.computeVertexNormals();
+                geometry.computeBoundingBox();
+                geometry.computeBoundingSphere();
+                mesh.userData.hgrid = grid;
+                tileElevVersion++;               // wakes up buildings that were waiting for this terrain
+            };
+            const flat = () => finish(new Float32Array((n + 1) * (n + 1)));
+
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+                try {
+                    const S = 256;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = S; canvas.height = S;
+                    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                    ctx.drawImage(img, 0, 0, S, S);                       // 1:1, no resampling of the encoded values
+                    finish(buildHeightGrid(ctx.getImageData(0, 0, S, S).data, S, n));
+                } catch (e) { console.warn('Elevation decode failed', e); flat(); }
+            };
+            img.onerror = flat;
+            img.src = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${tz}/${tx}/${ty}.png`;
+        }
+
+        function toggleGear() { flight.gearDown = !flight.gearDown; const ind = document.getElementById('gear-indicator'); ind.innerText = flight.gearDown ? "GEAR DOWN" : "GEAR UP"; ind.style.color = flight.gearDown ? "#0af" : "#f44"; ind.style.borderColor = flight.gearDown ? "rgba(255,255,255,0.2)" : "#f44"; }
+        
+        function updateSettings() {
+            config.easyMode = document.getElementById('easy-mode').checked;
+            config.renderRange = parseInt(document.getElementById('render-dist').value);
+            document.getElementById('render-val').innerText = config.renderRange;
+
+            // Only the MAP LAYER needs a full tile reload (not slider ticks or the fuel checkbox)
+            const newLayer = document.getElementById('map-layer').value;
+            if (newLayer !== config.mapLayer) {
+                config.mapLayer = newLayer;
+
+                if (config.mapLayer === 'osm') {
+                    scene.background = new THREE.Color(0xdceeff);
+                    scene.fog.color = new THREE.Color(0xdceeff);
+                } else {
+                    scene.background = new THREE.Color(0x87ceeb);
+                    scene.fog.color = new THREE.Color(0x87ceeb);
+                }
+
+                activeTiles.forEach((m) => { if (m instanceof THREE.Mesh) disposeTile(m); });
+                activeTiles.clear();
+                failedTiles.clear();
+            }
+
+            const wantTex = document.getElementById('bld-tex').checked;
+            if (wantTex !== config.buildingTextures) { config.buildingTextures = wantTex; applyBuildingTextureMode(); }
+
+            tilesDirty = true;   // render distance may have changed: re-check which tiles are needed
+        }
+
+        function refuel() { flight.fuel = 100; }
+        function toggleSettings(f) { const p = document.getElementById('settings-panel'); p.style.display = (f === undefined ? p.style.display !== 'flex' : f) ? 'flex' : 'none'; }
+        function toggleBigMap(f) { const o = document.getElementById('big-map-overlay'); o.style.display = (f !== undefined ? f : o.style.display !== 'flex') ? 'flex' : 'none'; if(o.style.display === 'flex') { bigMapCanvas.width = bigMapCanvas.offsetWidth; bigMapCanvas.height = bigMapCanvas.offsetHeight; mapViewState.lat = flight.pos.lat; mapViewState.lon = flight.pos.lon; } }
+        
+        function resetFlight() { 
+            document.getElementById('overlay').style.display = 'none'; 
+            isCrashed = false; 
+            flight.fuel = 100;
+            changeLocation(document.getElementById('start-loc').value); 
+        }
+        
+        function updateMapZoom() { mapViewState.zoom = parseFloat(document.getElementById('map-zoom-slider').value); }
+        function onWindowResize() { if(camera){ camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); } if(bigMapCanvas){ bigMapCanvas.width = bigMapCanvas.offsetWidth; bigMapCanvas.height = bigMapCanvas.offsetHeight;} }
+        
+        function clearBuildings() {
+            // invalidate any download still running for the OLD location, and free the "fetching" flag right now
+            buildingFetchGen++;
+            fetchCtrls.forEach(c => { try { c.abort(); } catch (e) {} });
+            fetchCtrls.clear();
+            isFetchingBuildings = false;
+
+            while (buildingGroup.children.length > 0) {
+                const m = buildingGroup.children[0];
+                buildingGroup.remove(m);
+                if (m.geometry) m.geometry.dispose();
+            }
+            buildingTileMats.forEach(e => e.mat.dispose());
+            buildingTileMats.clear();
+            buildingIndex.clear();
+            tileSources.clear();
+            vtLoaded.clear();
+            pendingBuildings = [];
+            deferredBuildings = [];
+            loadedBuildings.clear();
+            buildingQueue = [];
+            lastBuildingFetchPos = { lat: 0, lon: 0 };
+            ring0Remaining = 0; ring0Total = 0; lastRingCount = 0;
+            buildingStage = 'idle'; buildingStatusText = 'Waiting...';
+            buildingRetryAt = 0;
+        }
+
+        function drawHeadingTape(h) { hdgCtx.clearRect(0,0,400,30); hdgCtx.fillStyle = "#0af"; hdgCtx.textAlign = "center"; hdgCtx.font = "bold 12px monospace"; for(let i = -180; i <= 180; i += 10) { const m = (Math.round(h / 10) * 10 + i); const x = 200 + (m - h) * 6; if(x < 0 || x > 400) continue; hdgCtx.fillRect(x, 0, 2, 8); hdgCtx.fillText(((m % 360 + 360) % 360).toString(), x, 22); } }
+        
+        function updateMaps() { 
+            renderMapToCanvas(mapCanvas, mapCtx, flight.pos.lat, flight.pos.lon, 14); 
+            const hdg = ((-flight.rotation.y * 180 / Math.PI)) % 360; 
+            dom.mapPointer.style.transform = `translate(-50%, -50%) rotate(${hdg}deg)`; 
+            if (dom.bigMapOverlay.style.display === 'flex') { 
+                renderMapToCanvas(bigMapCanvas, bigMapCtx, mapViewState.lat, mapViewState.lon, mapViewState.zoom); 
+                drawPlaneOnBigMap(); 
+            } 
+        }
+
+        function drawPlaneOnBigMap() { 
+            const n = Math.pow(2, mapViewState.zoom); 
+            const cx = (mapViewState.lon + 180) / 360 * n; 
+            const latRad = mapViewState.lat * Math.PI / 180;
+            const cy = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n; 
+            
+            const px = (flight.pos.lon + 180) / 360 * n; 
+            const platRad = flight.pos.lat * Math.PI / 180;
+            const py = (1 - Math.log(Math.tan(platRad) + 1 / Math.cos(platRad)) / Math.PI) / 2 * n; 
+            
+            const sx = (bigMapCanvas.width / 2) + (px - cx) * 256; 
+            const sy = (bigMapCanvas.height / 2) + (py - cy) * 256; 
+            if (sx > 0 && sx < bigMapCanvas.width && sy > 0 && sy < bigMapCanvas.height) { 
+                bigMapCtx.fillStyle = "#0af"; 
+                bigMapCtx.shadowColor = "#000"; bigMapCtx.shadowBlur = 4;
+                bigMapCtx.beginPath(); 
+                bigMapCtx.arc(sx, sy, 8, 0, Math.PI * 2); 
+                bigMapCtx.fill(); 
+                bigMapCtx.shadowBlur = 0; // reset
+            } 
+        }
+
+        const tileCache = new Map();
+        function renderMapToCanvas(canvas, ctx, lat, lon, zoom) { 
+            const zInt = Math.floor(zoom); 
+            const scale = Math.pow(2, zoom - zInt); 
+            const n = Math.pow(2, zInt); 
+            const ex = (lon + 180) / 360 * n; 
+            const latRad = lat * Math.PI / 180;
+            const ey = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n; 
+            
+            ctx.fillStyle = "#111"; 
+            ctx.fillRect(0, 0, canvas.width, canvas.height); 
+            const txC = Math.floor(ex), tyC = Math.floor(ey); 
+            const pOX = (ex - txC) * 256, pOY = (ey - tyC) * 256; 
+            
+            ctx.save(); 
+            ctx.translate(canvas.width/2, canvas.height/2); 
+            ctx.scale(scale, scale); 
+            ctx.translate(-pOX, -pOY); 
+            
+            ctx.filter = 'none';
+
+            for(let dx = -2; dx <= 2; dx++) { 
+                for(let dy = -2; dy <= 2; dy++) { 
+                    const tx = (txC + dx + n) % n, ty = tyC + dy; 
+                    if (ty < 0 || ty >= n) continue; 
+                    const url = (config.mapLayer === 'osm' || canvas === bigMapCanvas) ? getOSMTileUrl(zInt, tx, ty) : getArcGISTileUrl(zInt, tx, ty); 
+                    let img = tileCache.get(url); 
+                    if(!img) { 
+                        if (tileCache.size > 500) {   // cap the cache: it used to grow forever
+                            let drop = 150;
+                            for (const k of tileCache.keys()) { tileCache.delete(k); if (--drop <= 0) break; }
+                        }
+                        img = new Image(); 
+                        img.crossOrigin = "anonymous"; 
+                        img.src = url; 
+                        tileCache.set(url, img); 
+                    } 
+                    if (img.complete) ctx.drawImage(img, dx * 256, dy * 256, 256, 256); 
+                } 
+            } 
+            ctx.restore(); 
+        }
+
+        function createClouds() { while(cloudGroup.children.length > 0) cloudGroup.remove(cloudGroup.children[0]); const geo = new THREE.SphereGeometry(400, 10, 8); const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }); for(let i=0; i<80; i++) { const c = new THREE.Mesh(geo, mat); c.position.set((Math.random()-0.5)*80000, 3000 + Math.random()*3000, (Math.random()-0.5)*80000); c.scale.set(Math.random()*15+5, Math.random()*2+1, Math.random()*15+5); cloudGroup.add(c); } }
+
+    </script>
+</body>
+</html>
